@@ -1,0 +1,35 @@
+Aether OS   /   Solstice 0.4
+Use the Aether mark for system actions and Window to switch or tile apps.
+The sliders button opens Control Center. Turn off Animations there for reduced motion.
+
+Open App Store from the blue bag on the dock. Choose Install, then Open.
+Use Installed to manage downloads. The preview connects only to a signed
+package mirror. Local VMs require internet access for downloads.
+
+Click the mint icon on the dock to open Home and search for apps.
+Settings is the gear on the dock. Press Ctrl + F inside Settings to search.
+Choose Appearance to change the wallpaper, color mode or accent color.
+
+Task view is the blue window icon beside Home. Use the left or right
+controls to snap a window. Tile windows arranges up to four applications.
+Use the desktop menu on a window to move it to another desktop.
+Click the desktop you want to switch to, then select a window.
+
+Super + Space         Home
+Super + I             Settings
+Super + Z             Task view
+Super + Left / Right  Snap to either side
+Super + Up / Down     Maximize or restore / minimize
+Alt + Tab             Switch apps
+Ctrl + Alt + arrows   Switch desktops
+Super + D             Show or restore the desktop
+Super + E             Files
+Ctrl + Alt + T        Terminal
+
+In the browser preview, use the control bar instead of system shortcuts
+that your phone or browser may intercept. The VM has no internet or audio
+stream. Your phone's camera, microphone and Bluetooth remain separate.
+
+Live sessions are temporary. Restarting clears all changes. In the disk
+edition, sign in as aether with your first-boot password. Save a copy of
+the virtual disk before system changes. Storage is not encrypted.

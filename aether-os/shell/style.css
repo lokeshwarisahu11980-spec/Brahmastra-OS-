@@ -1,0 +1,111 @@
+* { font-family:Inter, sans-serif; font-size:14px; -gtk-icon-shadow:none; text-shadow:none; }
+window {background: @base; color: @text; border-radius:18px;}
+decoration {border-radius:18px; box-shadow: 0 14px 32px alpha(#090a2a,.34), 0 0 0 1px alpha(white,.50);}
+window.maximized,window.maximized decoration {border-radius:0;}
+.cap {background:transparent; padding:0; min-height:0; border:0;box-shadow:none;}
+label,entry,button {color:@text;}
+label:disabled {color:@muted;}
+button,entry {border:none; padding:0; min-height:0; min-width:0; box-shadow:none; background:transparent; border-radius:9px; outline-color:@tone; outline-offset:-2px;}
+button:hover {background-color:@hover;}
+button:active {background-color:alpha(@tone,.13);}
+button:disabled {opacity:.47;}
+entry {padding:7px 11px; border-radius:10px; background:@card; border:1px solid @edge; caret-color:@tone;}
+entry:focus {border-color:@tone;}
+entry image {color:@muted; margin-right:5px;}
+entry selection {background:@tone; color:white;}
+entry.search {background-color:alpha(@card,.75); font-size:13px;}
+scrolledwindow,viewport {background:transparent; border:0;}
+separator {background-color:@edge; min-height:1px; min-width:1px;}
+button.traffic {min-width:14px; min-height:14px; border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);}
+button.red {background-color:#fc615d;}
+button.yellow {background-color:#ffbd44;}
+button.green {background-color:#28c943;}
+button.traffic:hover {box-shadow:inset 0 0 0 4px alpha(black,.19);}
+.rail {background:linear-gradient(to bottom right,@side,@side2);border-radius:18px 0 0 18px; border-right:1px solid @edge;}
+.maximized .rail {border-radius:0;}
+.app-title {font-size:16px; font-weight:600;letter-spacing:-.4px;}
+.heading {font-size:24px; font-weight:700;letter-spacing:-.9px;}
+.sub {font-size:12px;color:@muted;}
+.note {font-size:13px;color:@muted;}
+.group {font-size:15px;font-weight:600;letter-spacing:-.25px;}
+.nav {padding:4px 9px;min-height:24px;}
+.nav label {font-weight:500;font-size:13px;}
+.nav.selected {background-color:@tone;}
+.nav.selected label {color:white; font-weight:600;}
+.badge {padding:4px;border-radius:7px;box-shadow:inset 0 1px alpha(white,.22);}
+.avatar {border-radius:50%; background:linear-gradient(145deg,#8eabff,#7c54cb);padding:8px;}
+.account {padding:8px;}
+.bold {font-weight:600;}
+.medium {font-weight:500;}
+.action {padding:7px 12px; min-height:18px; background-color:@pill;}
+.action:hover {background-color:@hover;}
+.action label {font-size:13px;font-weight:500;}
+.round {min-width:31px;min-height:31px;border-radius:50%;}
+.card {background-color:@card; border:1px solid @edge; border-radius:14px;}
+.row {padding:10px 16px; min-height:30px;}
+.jump {padding:0; border-radius:12px;}
+.segment {padding:3px;background-color:@pill;border-radius:10px;}
+.seg {padding:6px 13px;}
+.seg label {font-size:13px;font-weight:500;}
+.chosen,.chosen:hover {background-color:@card;box-shadow:0 1px 3px alpha(black,.14);}
+.switch {min-height:23px;min-width:42px; border:none; border-radius:15px; box-shadow:none; background:#adb4c2;}
+.switch:checked {background:@tone;}
+.switch slider {background:white;box-shadow:0 1px 3px alpha(black,.15); min-width:19px;min-height:19px; margin:2px;border:0;}
+.switch image {color:transparent;opacity:0;}
+.thumb {padding:3px;border:2px solid transparent; border-radius:14px;}
+.thumb:hover {border-color:alpha(@tone,.4);}
+.thumb.checked {border-color:@tone;}
+.swatch {border-radius:50%;min-width:25px;min-height:25px;border:2px solid @card;}
+.swatch:hover {box-shadow:0 0 0 2px @edge;}
+.heroTitle {font-size:24px;font-weight:600;letter-spacing:-.6px;color:white;text-shadow:0 1px 3px rgba(0,0,0,.20);}
+.heroText {font-size:12px;color:white;font-weight:500;}
+.glass {background:rgba(255,255,255,.91);padding:7px 13px;border-radius:18px;}
+.glass:hover {background:white;}
+.glass label {color:#192239;font-weight:500;font-size:12px;}
+.accent {color:@tone; font-weight:500;}
+.large {font-size:19px;font-weight:600;letter-spacing:-.6px;}
+.small {font-size:12px;}
+.title-icon {padding:7px;}
+progressbar trough,progressbar progress {min-height:8px;border:0; border-radius:5px;background-color:@pill;}
+progressbar progress, scale highlight {background-color:@tone;}
+scale slider {border:1px solid @edge; background:@card;}
+scale trough {border:0;min-height:6px;background-color:@pill;}
+combobox button {background-color:@pill;padding:6px 9px;}
+combobox arrow {margin-left:10px;}
+menu,menuitem,popover {background:@card; color:@text;}
+menuitem {padding:6px;}
+menuitem:hover {background:@hover;}
+.tooltip,.tooltip label, tooltip label {color:white;}
+window.float,window.float decoration {background:transparent; box-shadow:none; border:none;}
+.dock {background:alpha(@side,.77);border:1px solid alpha(white,.55);border-radius:22px;padding:6px 10px 3px;}
+.dock.solid {background:@side;}
+.dockitem {padding:1px 4px;border-radius:12px;}
+.dockitem:hover {background:alpha(white,.3);}
+.dot.running {border-radius:5px;background:@muted;}
+.dot.active {border-radius:5px;background:@tone;}
+.dock separator {background-color:alpha(@muted,.45);}
+.space {background-color:@card;border:2px solid @edge;border-radius:13px;}
+.space.here {background-color:alpha(@tone,.09); border-color:@tone;}
+.tile {padding:12px;border-radius:14px;}
+.tile label {font-size:13px;}
+.menuline {background:linear-gradient(to bottom,rgba(18,21,51,.53),rgba(30,27,65,.42));padding:0 9px;border-bottom:1px solid rgba(255,255,255,.13);}
+.menuline.opaque {background:#1d2345;}
+.barbtn {padding:0 10px;min-height:33px;border-radius:6px;}
+.barbtn label {color:white;font-size:14px;letter-spacing:-.2px;text-shadow:0 1px 2px rgba(0,0,0,.24);}
+.barbtn:hover,.barbtn:active {background:rgba(255,255,255,.19);}
+menu.sheet {padding:5px;border:1px solid @edge;border-radius:12px;}
+menu.sheet menuitem {padding:6px 14px;border-radius:7px;min-width:172px;}
+menu.sheet menuitem:hover {background:@tone;}
+menu.sheet menuitem:hover label {color:white;}
+menu.sheet separator {margin:4px 8px;}
+button, menuitem, .dot, .switch, entry {transition:background-color 145ms ease-out, box-shadow 160ms ease-out, opacity 140ms ease-out;}
+.dockitem {padding:5px 4px 1px;transition:padding 155ms cubic-bezier(.25,.85,.34,1),background-color 155ms ease-out;}
+.dockitem:hover {padding:0 4px 6px;}
+.dockitem:active {padding:6px 4px 0;}
+.storehero {background:linear-gradient(115deg,#2149c8,#754bd7 64%,#cb73ac);border-radius:15px;}
+.storehero label {color:white;}
+.storehero .kicker {font-size:11px;letter-spacing:1.7px;font-weight:700;color:#d4e6ff;}
+button.getapp {background-color:alpha(@tone,.14);border-radius:18px;min-width:62px;}
+button.getapp label {color:@tone;font-weight:700;}
+button.getapp:hover {background-color:@tone;}
+button.getapp:hover label {color:white;}

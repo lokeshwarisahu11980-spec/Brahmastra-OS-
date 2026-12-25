@@ -1,0 +1,42 @@
+#!/bin/busybox sh
+export PATH=/bin:/sbin
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sysfs /sys
+exec </dev/console >/dev/console 2>&1
+fail() { echo "Aether could not start: $1"; sleep 60; reboot -f; exit 1; }
+echo "Aether   /   Loading system drivers"
+while read -r mod; do insmod "$mod" 2>/dev/null || :; done </modules
+mode=live
+case " $(cat /proc/cmdline) " in *" aether=disk "*) mode=disk ;; esac
+for attempt in $(seq 1 25); do
+ if [ "$mode" = disk ]; then
+   dev=$(findfs LABEL=AETHER_ROOT 2>/dev/null)
+   if [ -n "$dev" ]; then
+    mount -t ext4 -o rw "$dev" /newroot || fail "Cannot mount system volume"
+    break
+   fi
+ else
+   for dev in /dev/sr* /dev/sd? /dev/vd? /dev/nvme?n?; do
+    [ -b "$dev" ] || continue
+    if mount -t iso9660 -o ro "$dev" /disc 2>/dev/null; then
+      if [ -f /disc/boot/aether.sfs ]; then break 2; fi
+      umount /disc
+    fi
+   done
+ fi
+ sleep 1
+done
+if [ "$mode" = live ]; then
+ [ -f /disc/boot/aether.sfs ] || fail "Live media not found"
+ echo "Aether   /   Starting live desktop"
+ mount -t squashfs -o loop,ro /disc/boot/aether.sfs /base || fail "Read-only system"
+ mount -t tmpfs -o size=60% tmpfs /cow || fail "Session memory"
+ mkdir -p /cow/work /cow/upper
+ mount -t overlay overlay -o lowerdir=/base,upperdir=/cow/upper,workdir=/cow/work /newroot || fail "Session overlay"
+ for name in disc base cow; do mount -o move /$name /newroot/mnt/$name || fail "Move $name"; done
+fi
+[ -f /newroot/etc/aether-release ] || fail "System not found"
+for name in sys proc dev; do mount -o move /$name /newroot/$name || fail "Move $name"; done
+exec switch_root /newroot /sbin/aether-init

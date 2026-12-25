@@ -1,0 +1,23 @@
+#!/bin/sh
+# Install user-editable shortcuts only on the first sign-in to this desktop.
+if [ ! -f "$HOME/.config/aether-02" ]; then
+ sleep 1
+ bindkey() {
+   xfconf-query -c xfce4-keyboard-shortcuts -p "/$1/custom/$2" -n -t string -s "$3"
+ }
+ bindkey commands '<Super>space' aether
+ bindkey commands '<Super>i' 'gapplication action org.aether.Shell settings'
+ bindkey commands '<Super>b' aether-store
+ bindkey commands '<Super>z' aether-tasks
+ bindkey commands '<Super>d' 'gapplication action org.aether.Shell show'
+ bindkey xfwm4 '<Super>Left' tile_left_key
+ bindkey xfwm4 '<Super>Right' tile_right_key
+ bindkey xfwm4 '<Super>Up' maximize_window_key
+ bindkey xfwm4 '<Super>Down' hide_window_key
+ for monitor in $(xrandr --listmonitors |awk 'NR>1 {print $NF}'); do
+    xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor$monitor/workspace0/last-image" -n -t string -s /usr/local/share/aether/art/alpine.png
+ done
+ touch "$HOME/.config/aether-02"
+ aether-store &
+fi
+exec /usr/bin/python3 /usr/local/share/aether/shell.py

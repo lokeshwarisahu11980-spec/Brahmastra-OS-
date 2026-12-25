@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aether OS · Solstice</title>
+<style>
+*{box-sizing:border-box}html{background:#0a1f23;color:#f0f9f6;font:16px/1.55 system-ui,sans-serif}body{margin:0 auto;max-width:1120px;padding:5vw 28px}header,main,footer{display:flex;align-items:center;gap:14px}header{border-bottom:1px solid #395154;padding:0 0 24px}b{font-size:19px}header span{margin-left:auto;color:#a6bcbe}main{gap:4vw;margin:7vh 0}h1{font-size:clamp(44px,6vw,76px);font-weight:540;letter-spacing:-.06em;margin:0;line-height:1.15}h2{font-size:22px;letter-spacing:-.025em}p,li{color:#c5d8d9}small{color:#94e2cd;font-weight:650}a{color:#a3ebda;text-underline-offset:4px}main>div{flex:1}main img{width:50%;border-radius:16px;box-shadow:0 10px 52px #010e145c}main a{display:inline-block;background:#9ce8d3;padding:12px 16px;color:#08201e;text-decoration:none;border-radius:10px;font-size:14px;font-weight:650;margin:4px 6px 4px 0}main a+a{color:#ddf8f2;background:#204349}a:hover{filter:brightness(1.15)}section{display:grid;grid-template-columns:repeat(2,1fr);gap:4vw;border-block:1px solid #395154;padding:12px 0}footer{flex-wrap:wrap;margin-top:28px;gap:22px}strong{color:white}code,pre{background:#1b383e;padding:2px 5px;color:#c0f5e2;border-radius:6px}pre{padding:16px;overflow:auto}summary{cursor:pointer}details{margin-top:24px}@media(max-width:780px){main{flex-direction:column;align-items:start;margin:32px 0}main img{width:100%}section{display:block}header span{font-size:13px}}
+</style>
+</head>
+<body>
+<header><img src="aether.svg" width="40" alt=""><b>Aether OS</b><span>0.4 &nbsp; / &nbsp; x86-64 preview</span></header>
+<main><div><small>LINUX DESKTOP</small><h1>Solstice</h1>
+<p>Browse the new App Store, download Linux applications and manage them from your desktop.</p>
+<a href="Aether.iso" download>Live ISO · 665 MiB ↓</a>
+<a href="Aether.qcow2" download>VM disk · 765 MiB ↓</a></div><img src="Aether.png" alt="Aether App Store, dock and Alpine Glow wallpaper in QEMU"></main>
+<section><div><h2>Explore the live desktop</h2><p>In VirtualBox, QEMU or UTM, create an x86-64 Linux VM with 2–4 CPU cores and standard VGA. Attach the ISO as a DVD and boot from it. No hard disk is needed. Your session ends when the VM shuts down.</p></div>
+<div><h2>Keep your work</h2><p>In a recent QEMU-based app, create an x86-64 VM with UEFI and VirtIO. Import the QCOW2 disk as the boot drive and leave the DVD empty. Set your password at the prompt, then sign in as <code>aether</code>. The virtual disk grows up to 12 GiB.</p></div></section>
+<p><strong>Use a virtual machine for testing.</strong> This preview has no physical-disk installer, encryption or Secure Boot support. It runs Linux applications. Apple Silicon requires x86-64 emulation. Leave your real disks disconnected from the guest.</p>
+<details><summary>Launch the live ISO from a terminal</summary><p>With QEMU installed, run this in the download folder. Software emulation can take several minutes.</p><pre>qemu-system-x86_64 -machine pc -cpu max -m 4096 -smp 3 -vga std -nic user,model=e1000 -boot d -cdrom Aether.iso</pre></details>
+<footer><a href="Aether-source.zip" download>Build files and guide</a><a href="Guide.txt">Setup instructions</a><a href="SHA256SUMS" download>SHA-256 checksums</a><a href="Aether.png">Desktop screenshot</a></footer>
+</body></html>

@@ -1,0 +1,9 @@
+# Aether live console
+
+The personal Cloud preview runs `python3 live/server.py` on port 3000. The server serves the browser prototype at `/`, downloads at `/os/`, and a remote desktop at `/live/`. Opening the live viewer starts QEMU with the read-only ISO at `dist/os/Aether.iso`. A browser reconnect reuses the current VM. The VM has no persistent disk, internet connection, host shares or audio stream. Shutting down, restarting, or stopping the cloud runtime ends the live session.
+
+The viewer uses noVNC on a WebSocket with an HTTPS fallback. QEMU listens only on a private Unix socket. All tabs share the same machine. The server relies on the Cloud preview for authentication. Keep it behind an owner-only gateway. The host is passed in CODEX_PREVIEW_HOST.
+
+For development, use Node 22+, Python 3.12 with aiohttp 3.14, and QEMU x86-64 with SeaBIOS, a standard VGA ROM and VNC support. The server can use the local tool directory in scratch/os or a system QEMU install. Run `npm ci` followed by `node live/build.cjs` to rebuild the viewer. The runtime needs the generated dist assets, boot image, Python and QEMU. It does not invoke the build on startup.
+
+The App Store uses QEMU restricted user networking. A guest-only HTTP endpoint at 10.0.2.100 serves signed indexes and packages through live/mirror.py. The helper needs an executable bit and Python 3. It accepts a single package or index request per process. No internet forwarding or host HTTP listener is required. Keep the matching signed main and community indexes and dependency packages under scratch/os/mirror. From scratch/os, source ./env and run python3 ../../live/check-mirror.py to audit the catalog against the staged root filesystem. If updating indexes, also refresh packages and test compatibility with the image. Downloaded VMs use the distribution’s HTTPS repositories by default.

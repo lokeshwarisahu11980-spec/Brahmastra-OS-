@@ -1,0 +1,17 @@
+#!/usr/bin/python3 -I
+"""Privileged entry point. Only accept individual catalog package names."""
+import os, sys
+from pathlib import Path
+catalog = Path('/usr/local/share/aether/catalog')
+allowed = {line.split('|')[0] for line in catalog.read_text().splitlines()}
+if len(sys.argv)!=3 or sys.argv[1] not in ('add','del') or sys.argv[2] not in allowed:
+    sys.exit('Invalid store request.')
+os.chdir('/')
+args=['/sbin/apk','--no-progress','--cache-max-age','1440']
+product = Path('/sys/class/dmi/id/product_name')
+if sys.argv[1]=='del':
+    args.append('--no-network')
+if product.is_file() and product.read_text().strip()=='AetherPreview':
+    args.extend(['--repositories-file','/etc/aether-mirror'])
+os.makedirs('/var/cache/apk',exist_ok=True)
+os.execve(args[0],args+sys.argv[1:],{'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8'})

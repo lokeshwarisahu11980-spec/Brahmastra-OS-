@@ -1,0 +1,24 @@
+#!/bin/sh
+# Complete ownership inside the guest, where the target UIDs exist.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+if [ ! -f /etc/aether-ready ]; then
+ /bin/sh /etc/aether-modes || { echo "Failed to apply system permissions"; sleep 30; reboot -f; }
+ chown -R aether:aether /home/aether
+ chmod 700 /home/aether
+ chmod 640 /etc/shadow
+ chown root:shadow /etc/shadow
+ if grep -qw aether=disk /proc/cmdline; then
+  echo 'Aether disk session' >/etc/aether-mode
+  printf '\nAETHER    /    Welcome\n\nCreate a password for your local account, aether.\nYou will need it at login and to administer this system.\n\n'
+  until /usr/bin/passwd aether; do echo "Please try again."; sleep 1; done
+  touch /etc/aether-ready
+ else
+  echo 'Aether live session' >/etc/aether-mode
+  echo "permit nopass aether as root cmd /usr/local/bin/aether-package" >>/etc/doas.d/doas.conf
+  printf '\nautologin-user=aether\nautologin-user-timeout=0\n' >> /etc/lightdm/lightdm.conf
+  mkdir -p /home/aether/.config/autostart
+  printf '[Desktop Entry]\nType=Application\nName=Screen lock\nHidden=true\n' > /home/aether/.config/autostart/xfce4-screensaver.desktop
+  chown -R aether:aether /home/aether/.config
+ fi
+fi
+exec /sbin/init

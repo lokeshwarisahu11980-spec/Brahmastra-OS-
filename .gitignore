@@ -1,0 +1,16 @@
+/.agents/
+/.aws/
+/.codex/
+/scratch/
+/shared/
+/library-files/
+/dist/
+/generated_images/
+/aether-os/out/
+node_modules/
+__pycache__/
+*.pyc
+*.iso
+*.qcow2
+*.raw
+.env*

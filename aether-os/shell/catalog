@@ -1,0 +1,23 @@
+drawing|Drawing|Creative|com.github.maoschanz.drawing|Crop, sketch and mark up pictures
+geany|Geany|Developer|geany|Write code with syntax highlighting
+abiword|AbiWord|Office|abiword|Create and edit rich text documents
+gnumeric|Gnumeric|Office|org.gnumeric.gnumeric|Build spreadsheets and charts
+gimp|GIMP|Creative|gimp|Retouch photos and work with layers
+vlc-qt|VLC|Media|vlc|Play local video and audio files
+libreoffice-writer|LibreOffice Writer|Office|libreoffice-writer|Write reports and edit DOCX files
+libreoffice-calc|LibreOffice Calc|Office|libreoffice-calc|Analyze data and edit XLSX files
+libreoffice-impress|LibreOffice Impress|Office|libreoffice-impress|Design slide presentations
+libreoffice-draw|LibreOffice Draw|Office|libreoffice-draw|Create diagrams and layouts
+inkscape|Inkscape|Creative|org.inkscape.Inkscape|Design vector artwork and SVG files
+xournalpp|Xournal++|Office|com.github.xournalpp.xournalpp|Handwrite notes and annotate PDFs
+pdfarranger|PDF Arranger|Office|com.github.jeromerobert.pdfarranger|Merge and reorder PDF pages
+gedit|gedit|Developer|org.gnome.gedit|Edit text and scripts
+meld|Meld|Developer|org.gnome.Meld|Compare files and merge changes
+tilix|Tilix|Developer|com.gexperts.Tilix|Split terminals into multiple panes
+xarchiver|Xarchiver|Utilities|xarchiver|Create and extract archives
+gcolor3|Color Picker|Creative|nl.hjdskes.gcolor3|Sample colors from the screen
+gnome-clocks|Clocks|Utilities|org.gnome.clocks|Set timers and check world times
+gnome-calendar|Calendar|Utilities|org.gnome.Calendar|Plan events and appointments
+gnome-chess|Chess|Games|org.gnome.Chess|Play local matches with a friend
+gnome-sudoku|Sudoku|Games|org.gnome.Sudoku|Solve number puzzles
+gnome-mines|Mines|Games|org.gnome.Mines|Clear a minefield with logic
