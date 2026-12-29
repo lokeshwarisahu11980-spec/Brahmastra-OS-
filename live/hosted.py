@@ -1,0 +1,166 @@
+"""Single-owner desktop service behind a TLS-terminating reverse proxy."""
+import asyncio
+import hmac
+import logging
+import os
+from pathlib import Path
+import signal
+import time
+
+from aiohttp import BasicAuth, web
+import server
+
+LOG = logging.getLogger("aether")
+RUN = Path("/run/aether")
+SOCKET = RUN / "vnc.sock"
+PASSWORD = os.environ.pop("AETHER_PASSWORD", "")
+if len(PASSWORD) < 20:
+    raise SystemExit("Set AETHER_PASSWORD to a private password of at least 20 characters")
+PORT = int(os.environ.get("PORT", "3000"))
+server.HOST = os.getenv("AETHER_HOST") or os.getenv("RAILWAY_PUBLIC_DOMAIN", "")
+if not server.HOST or any(c in server.HOST for c in "/ \n"):
+    raise SystemExit("Set AETHER_HOST to the public HTTPS hostname")
+server.SOCKET = SOCKET
+RUN.mkdir(mode=0o700, exist_ok=True)
+os.chown(RUN, 1000, 1000)
+os.chown("/home/aether", 1000, 1000)
+Path("/tmp/.X11-unix").mkdir(exist_ok=True)
+os.chmod("/tmp/.X11-unix", 0o1777)
+
+
+class Desktop(server.Machine):
+    async def ready(self):
+        if not self.active or not SOCKET.is_socket():
+            return False
+        try:
+            reader, writer = await asyncio.wait_for(asyncio.open_unix_connection(SOCKET), 2)
+            try:
+                if await asyncio.wait_for(reader.readexactly(4), 2) != b"RFB ":
+                    return False
+            finally:
+                writer.close()
+            probe = await asyncio.create_subprocess_exec(
+                "/sbin/su-exec", "aether", "xwininfo", "-display", ":1", "-root", "-tree",
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+                env={"PATH": os.defpath, "HOME": "/home/aether"})
+            try:
+                listing, _ = await asyncio.wait_for(probe.communicate(), 3)
+                return b"Aether Dock" in listing
+            except asyncio.TimeoutError:
+                probe.kill()
+                await probe.wait()
+                return False
+        except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError):
+            return False
+
+    async def stop(self):
+        if self.proc:
+            try:
+                os.killpg(self.proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                await asyncio.wait_for(self.proc.wait(), timeout=5)
+            except asyncio.TimeoutError:
+                self.proc.kill()
+                await self.proc.wait()
+            await asyncio.sleep(0.5)
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            self.proc = None
+
+    async def boot(self, restart=False):
+        async with self.lock:
+            if self.active and not restart:
+                return
+            await self.stop()
+            for path in (SOCKET, Path("/tmp/.X1-lock"), Path("/tmp/.X11-unix/X1")):
+                path.unlink(missing_ok=True)
+            LOG.info("Starting Aether desktop")
+            self.started = time.monotonic()
+            self.proc = await asyncio.create_subprocess_exec(
+                "/sbin/su-exec", "aether", "/bin/sh", str(server.ROOT / "deploy/session.sh"),
+                start_new_session=True,
+                env={"HOME": "/home/aether", "USER": "aether", "LOGNAME": "aether",
+                     "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C.UTF-8"})
+            for _ in range(120):
+                if not self.active:
+                    break
+                if await self.ready():
+                    LOG.info("Aether dock and display are ready")
+                    return
+                await asyncio.sleep(0.5)
+            await self.stop()
+            raise RuntimeError("Aether desktop failed its startup probe")
+
+
+desktop = Desktop()
+server.guest = desktop
+
+
+@web.middleware
+async def authenticate(request, handler):
+    if request.path == "/healthz":
+        return await handler(request)
+    try:
+        auth = BasicAuth.decode(request.headers.get("Authorization", ""), encoding="utf-8")
+        valid = auth.login == "aether" and hmac.compare_digest(auth.password.encode(), PASSWORD.encode())
+    except (ValueError, UnicodeError):
+        valid = False
+    if not valid:
+        raise web.HTTPUnauthorized(headers={"WWW-Authenticate": 'Basic realm="Aether", charset="UTF-8"'})
+    if request.path == "/":
+        raise web.HTTPFound("/live/")
+    return await handler(request)
+
+
+async def health(request):
+    ok = await desktop.ready()
+    return web.json_response({"desktop": "ready" if ok else "unavailable"},
+                             status=200 if ok else 503, headers={"Cache-Control": "no-store"})
+
+
+async def monitor(app):
+    await desktop.boot()
+
+    async def check():
+        failures = 0
+        while True:
+            await asyncio.sleep(15)
+            if desktop.lock.locked():
+                continue
+            if await desktop.ready():
+                failures = 0
+                continue
+            failures += 1
+            LOG.error("Desktop probe failed (%d/3)", failures)
+            if failures >= 3:
+                try:
+                    await desktop.boot(restart=True)
+                    failures = 0
+                except Exception:
+                    LOG.exception("Desktop recovery failed, requesting container restart")
+                    os._exit(1)
+
+    task = asyncio.create_task(check())
+    try:
+        yield
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+logging.basicConfig(level=logging.INFO)
+app = web.Application(middlewares=[authenticate, server.access], client_max_size=1024*1024)
+app.cleanup_ctx.extend([server.lifecycle, monitor])
+app.router.add_get("/healthz", health)
+app.add_routes([
+    web.post('/live/console/{op:boot|restart}', server.start),
+    web.get('/live/console/socket', server.websocket, allow_head=False),
+    web.post('/live/console/open', server.open_http),
+    web.post('/live/console/{op:read|write|close}', server.transport),
+    web.get('/{path:.*}', server.files),
+])
+web.run_app(app, host="0.0.0.0", port=PORT, access_log=None, shutdown_timeout=5)

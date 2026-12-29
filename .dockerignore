@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!package*.json
+!Inter-LICENSE
+!Lucide-LICENSE
+!aether-os/
+!live/
+!deploy/
+aether-os/out/
+**/__pycache__/
