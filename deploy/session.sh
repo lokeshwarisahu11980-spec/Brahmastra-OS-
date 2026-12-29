@@ -4,7 +4,7 @@ umask 077
 cd "$HOME"
 mkdir -p Desktop Documents Downloads Music Videos Pictures
 if [ ! -e .aether-initialized ]; then
-    cp -an /etc/aether-defaults/. .
+    cp -Rn /etc/aether-defaults/. .
     touch .aether-initialized
 fi
 export DISPLAY=:1 XDG_RUNTIME_DIR=/run/aether XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_TYPE=x11

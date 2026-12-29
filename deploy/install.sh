@@ -16,6 +16,7 @@ printf 'permit nopass aether as root cmd /usr/local/bin/aether-package\n' >/etc/
 chmod 600 /etc/doas.d/doas.conf
 mkdir -p /etc/aether-defaults
 cp -a /home/aether/. /etc/aether-defaults/
+chown -R aether:aether /home/aether
 dbus-uuidgen --ensure=/etc/machine-id
 command -v Xvnc
 command -v xfwm4

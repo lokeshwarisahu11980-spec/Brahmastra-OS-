@@ -17,6 +17,7 @@ test "$(curl -s -o /dev/null -w '%{http_code}' "$url/live/")" = 401
 curl -fsS -u "aether:$AETHER_PASSWORD" "$url/live/" -o /dev/null
 curl -fsS -u "aether:$AETHER_PASSWORD" -H 'Origin: https://localhost' -H 'X-Aether: console' -X POST "$url/live/console/boot"
 
+python3 deploy/check-console.py
 for attempt in {1..90}; do
     if test -e /run/aether/apps-tested; then exit 0; fi
     sleep 1

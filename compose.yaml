@@ -1,0 +1,29 @@
+services:
+  desktop:
+    build: .
+    restart: unless-stopped
+    shm_size: 512mb
+    environment:
+      AETHER_HOST: ${AETHER_HOST:?Set the public hostname}
+      AETHER_PASSWORD: ${AETHER_PASSWORD:?Set a strong private password}
+    volumes:
+      - home:/home/aether
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      AETHER_HOST: ${AETHER_HOST:?Set the public hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    depends_on:
+      desktop:
+        condition: service_healthy
+volumes:
+  home:
+  certificates:
+  caddy_config:

@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Build and boot a disposable desktop
         run: docker build --progress=plain -t aether-check .
       - name: Test startup and recovery
@@ -26,7 +26,10 @@ jobs:
             curl --retry 50 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3000/healthz
           }
           ready
+          docker exec -u aether aether touch /home/aether/.state-probe
           docker exec aether pkill -x Xvnc
           sleep 2
           ready
+          docker exec aether test -f /home/aether/.state-probe
+          docker exec aether python3 deploy/check-console.py
           curl -fsS -u "aether:$AETHER_PASSWORD" http://127.0.0.1:3000/live/ -o /dev/null

@@ -1,0 +1,8 @@
+{$AETHER_HOST} {
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+    }
+    reverse_proxy desktop:3000
+}
