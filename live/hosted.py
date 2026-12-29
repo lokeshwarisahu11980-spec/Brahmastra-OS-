@@ -5,6 +5,7 @@ import logging
 import os
 from pathlib import Path
 import signal
+import struct
 import time
 
 from aiohttp import BasicAuth, web
@@ -35,8 +36,25 @@ class Desktop(server.Machine):
         try:
             reader, writer = await asyncio.wait_for(asyncio.open_unix_connection(SOCKET), 2)
             try:
-                if await asyncio.wait_for(reader.readexactly(4), 2) != b"RFB ":
+                greeting = await asyncio.wait_for(reader.readexactly(12), 2)
+                if not greeting.startswith(b"RFB "):
                     return False
+                writer.write(b"RFB 003.008\n")
+                await writer.drain()
+                count = (await asyncio.wait_for(reader.readexactly(1), 2))[0]
+                if not count or 1 not in await asyncio.wait_for(reader.readexactly(count), 2):
+                    return False
+                writer.write(b"\x01")
+                await writer.drain()
+                if await asyncio.wait_for(reader.readexactly(4), 2) != b"\x00\x00\x00\x00":
+                    return False
+                writer.write(b"\x01")
+                await writer.drain()
+                header = await asyncio.wait_for(reader.readexactly(24), 2)
+                name_length = struct.unpack(">I", header[20:24])[0]
+                if name_length > 65536:
+                    return False
+                await asyncio.wait_for(reader.readexactly(name_length), 2)
             finally:
                 writer.close()
             probe = await asyncio.create_subprocess_exec(
