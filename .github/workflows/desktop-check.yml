@@ -1,0 +1,32 @@
+name: Aether desktop container
+on:
+  push:
+    branches: [main, recovery/hosted-desktop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and boot a disposable desktop
+        run: docker build --progress=plain -t aether-check .
+      - name: Test startup and recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AETHER_PASSWORD="$(openssl rand -hex 24)"
+          docker run -d --name aether -p 127.0.0.1:3000:3000 -e AETHER_PASSWORD -e AETHER_HOST=localhost aether-check
+          trap 'docker logs aether; docker stop aether' EXIT
+          ready() {
+            curl --retry 50 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3000/healthz
+          }
+          ready
+          docker exec aether pkill -x Xvnc
+          sleep 2
+          ready
+          curl -fsS -u "aether:$AETHER_PASSWORD" http://127.0.0.1:3000/live/ -o /dev/null
