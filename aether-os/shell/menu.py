@@ -74,7 +74,7 @@ class MenuBar:
         title='Desktop'
         if self.active:
             app=(win.get_class_group_name() or '').lower()
-            title={'thunar':'Files','mousepad':'Editor','ristretto':'Photos','xfce4-terminal':'Terminal','aether-store':'App Store','aether-settings':'Settings','firefox':'Firefox','firefox-esr':'Firefox','gnome-calculator':'Calculator'}.get(app,win.get_application().get_name() if win.get_application() else win.get_name())
+            title={'aether-files':'Files','thunar':'Files','mousepad':'Editor','ristretto':'Photos','xfce4-terminal':'Terminal','aether-store':'App Store','aether-settings':'Settings','firefox':'Firefox','firefox-esr':'Firefox','gnome-calculator':'Calculator'}.get(app,win.get_application().get_name() if win.get_application() else win.get_name())
             if win.get_name()=='Settings':title='Settings'
         self.title.set_text(title)
     def menu(self,b,rows):
@@ -102,11 +102,11 @@ class MenuBar:
         self.menu(b,rows)
     def file(self,b):
         w=self.active
-        self.menu(b,[('New File Manager Window',lambda:launch('thunar')),('New Text Document',lambda:launch('mousepad')),('New Terminal',lambda:launch('xfce4-terminal')),None,('Close Window',(lambda:self.shell.close_window(w)) if w else None)])
+        self.menu(b,[('New File Manager Window',lambda:launch('aether-files')),('New Text Document',lambda:launch('mousepad')),('New Terminal',lambda:launch('xfce4-terminal')),None,('Close Window',(lambda:self.shell.close_window(w)) if w else None)])
     def view(self,b):
         self.menu(b,[('Show Desktop',self.shell.reveal),('Task View',self.shell.tasks),None,('Display Settings…',lambda:launch('xfce4-display-settings')),('Appearance…',self.shell.open_settings)])
     def go(self,b):
-        self.menu(b,[(n,lambda p=p:launch(['thunar',p])) for n,p in [('Home',str(Path.home()))]+[(i,str(Path.home()/i)) for i in ['Documents','Downloads','Pictures','Music','Videos']]+[('Trash','trash:///')]])
+        self.menu(b,[(n,lambda p=p:launch(['thunar' if p=='trash:///' else 'aether-files',p])) for n,p in [('Home',str(Path.home()))]+[(i,str(Path.home()/i)) for i in ['Documents','Downloads','Pictures','Music','Videos']]+[('Trash','trash:///')]])
     def windows(self,b):
         w=self.active;s=self.shell
         rows=[('Task View',s.tasks)]

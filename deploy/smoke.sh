@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+touch /opt/aether/build-check
 export AETHER_HOST=localhost PORT=3000
 export AETHER_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 python3 -u live/hosted.py &
@@ -15,3 +16,9 @@ curl -fsS "$url/healthz"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$url/live/")" = 401
 curl -fsS -u "aether:$AETHER_PASSWORD" "$url/live/" -o /dev/null
 curl -fsS -u "aether:$AETHER_PASSWORD" -H 'Origin: https://localhost' -H 'X-Aether: console' -X POST "$url/live/console/boot"
+
+for attempt in {1..90}; do
+    if test -e /run/aether/apps-tested; then exit 0; fi
+    sleep 1
+done
+exit 1

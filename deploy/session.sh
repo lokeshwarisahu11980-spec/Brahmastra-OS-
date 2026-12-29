@@ -22,5 +22,8 @@ exec dbus-run-session -- sh -ec '
     xfwm4 --compositor=on &
     xfdesktop &
     thunar --daemon &
+    if [ -f /opt/aether/build-check ]; then
+        sh /opt/aether/deploy/apps.sh &
+    fi
     exec aether-start
 '

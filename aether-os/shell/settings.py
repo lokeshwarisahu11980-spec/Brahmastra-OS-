@@ -361,7 +361,7 @@ class Settings(Gtk.Application):
             p=put(self.group,Gtk.ProgressBar())
             p.set_margin_start(17);p.set_margin_end(17);p.set_margin_bottom(15)
             p.set_fraction(min(1,used/max(1,total)))
-        self.tool('Browse files','FolderOpen','thunar')
+        self.tool('Browse files','FolderOpen','aether-files')
         self.tool('Running processes','Gauge','xfce4-taskmanager')
         self.tool('Advanced system settings','SlidersHorizontal','xfce4-settings-manager')
     def usage(self):

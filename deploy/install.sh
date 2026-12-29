@@ -5,7 +5,7 @@ mkdir -p /usr/local/bin /usr/local/share/aether /usr/share/backgrounds/xfce /etc
 cp aether-os/shell/aether.svg dist/os/
 cp aether-os/dunes.png /usr/local/share/aether/
 # Reuse the image's user preferences and launchers inside the Alpine container.
-mkdir -p root
+mkdir -p root/sbin
 for dir in home usr etc bin var; do ln -s "/$dir" "root/$dir"; done
 # Skip boot firmware, OpenRC and physical login configuration.
 sed '/^# Ensure the fallback background/,/^install -m755 .*shell\/package/{ /^install -m755 .*shell\/package/!d; }' aether-os/customize.sh >aether-os/container-setup.sh
@@ -21,7 +21,7 @@ command -v Xvnc
 command -v xfwm4
 command -v thunar
 command -v gnome-calculator
-command -v firefox-esr
+command -v firefox-esr || command -v firefox
 command -v mousepad
 command -v ristretto
 command -v xfce4-taskmanager

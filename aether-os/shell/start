@@ -18,6 +18,6 @@ if [ ! -f "$HOME/.config/aether-02" ]; then
     xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor$monitor/workspace0/last-image" -n -t string -s /usr/local/share/aether/art/alpine.png
  done
  touch "$HOME/.config/aether-02"
- aether-store &
+ bindkey commands '<Super>e' aether-files
 fi
 exec /usr/bin/python3 /usr/local/share/aether/shell.py

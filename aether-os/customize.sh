@@ -169,3 +169,17 @@ Exec=/usr/local/bin/aether-store
 StartupWMClass=Aether-store
 Categories=System;PackageManager;
 DESK
+
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/local/share/aether/files.py "$@"' >usr/local/bin/aether-files
+chmod 755 usr/local/bin/aether-files
+cat >usr/share/applications/aether-files.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=aether-files %f
+Icon=/usr/local/share/aether/art/appFolderClosed.svg
+StartupWMClass=Aether-files
+Categories=System;FileManager;
+MimeType=inode/directory;
+DESKTOP
+printf '[Default Applications]\ninode/directory=aether-files.desktop\n' >"$conf/mimeapps.list"

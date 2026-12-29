@@ -2,7 +2,7 @@
 from ui import *
 
 FAVORITES=[
- ('Files','appFolderClosed','thunar'),('Firefox','firefox','firefox-esr'),
+ ('Files','appFolderClosed','aether-files'),('Firefox','firefox','firefox-esr'),
  ('Editor','appSquarePen','mousepad'),('Terminal','appTerminal','xfce4-terminal'),
  ('Photos','appImage','ristretto'),('Calculator','appCalculator','gnome-calculator'),
  ('App Store','appStore','aether-store'),('Settings','appSettings','aether-settings')]
@@ -49,7 +49,7 @@ class Launcher:
         self.scroll=put(self.root,scroll(self.content,120),True)
         row=put(self.root,box(False,8))
         for folder in ('Documents','Downloads','Pictures'):
-            put(row,click(folder,lambda n=folder:self.run(['thunar',str(Path.home()/n)]),'action'),True)
+            put(row,click(folder,lambda n=folder:self.run(['aether-files',str(Path.home()/n)]),'action'),True)
         self.fill()
         self.root.show_all()
     def key(self,_,event):

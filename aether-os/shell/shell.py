@@ -9,7 +9,7 @@ from home import Launcher
 from menu import MenuBar
 
 PINS=[
- ('Files','appFolderClosed','thunar','thunar'),
+ ('Files','appFolderClosed','aether-files','aether-files'),
  ('Firefox','firefox','firefox-esr','firefox'),
  ('Editor','appSquarePen','mousepad','mousepad'),
  ('Photos','appImage','ristretto','ristretto'),
