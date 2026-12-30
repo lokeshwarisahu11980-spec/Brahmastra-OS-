@@ -1,0 +1,7 @@
+#!/sbin/openrc-run
+depend() { after nftables apparmor; need localmount; }
+start() {
+ mountpoint -q /sys/firmware/efi/efivars || mount -t efivarfs -o ro,nosuid,nodev,noexec efivarfs /sys/firmware/efi/efivars 2>/dev/null || :
+ mountpoint -q /sys/kernel/security || mount -t securityfs securityfs /sys/kernel/security || :
+ /usr/local/bin/aether-policy status
+}

@@ -1,0 +1,76 @@
+#!/bin/bash
+# Local interactive installer. No unattended or preseed mode.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+[[ $EUID == 0 && -t 0 && -t 1 && -d /sys/firmware/efi && -f /mnt/verified/disk.sha256 ]] || {
+ echo 'Start the installer in a terminal on the live UEFI image.'; exit 1; }
+[[ ! -e /dev/mapper/aether-install ]] || exit 1
+work=$(mktemp -d /run/aether-install.XXXXXX)
+mkdir "$work"/{esp,data}
+cleanup() {
+ unset pass confirm
+ if mountpoint -q "$work/esp"; then umount "$work/esp"; fi
+ if mountpoint -q "$work/data"; then umount "$work/data"; fi
+ if [[ -e /dev/mapper/aether-install ]]; then cryptsetup close aether-install; fi
+ if [[ -e "$work/recovery" ]]; then unlink "$work/recovery"; fi
+}
+trap cleanup EXIT
+cd "$work"
+printf '\033[1;36m   A E T H E R\033[0m    /    Encrypted installation\n\n'
+cp /mnt/disc/boot/disk.efi .
+sha256sum -c /mnt/verified/disk.sha256
+(cd /mnt/verified; sha256sum -c root.sha256)
+echo 'Encrypted installation • erases an entire empty disk, including its partition table.'
+lsblk -d -o PATH,SIZE,TYPE,MODEL
+read -rp 'Enter the full path of an unused, blank disk (or Enter to cancel): ' disk
+[[ "$disk" =~ ^/dev/(sd[a-z]+|vd[a-z]+|nvme[0-9]+n[0-9]+)$ && -b "$disk" ]] || exit 1
+check_disk() {
+ [[ "$(lsblk -dnro TYPE "$disk")" = disk && "$(lsblk -dnro RO "$disk")" = 0 ]]
+ [[ "$(lsblk -nrpo NAME "$disk")" = "$disk" ]]
+ [[ "$(lsblk -dnbo SIZE "$disk")" -ge 8589934592 ]]
+ [[ -z "$(lsblk -nro MOUNTPOINTS "$disk")" ]]
+ signatures=$(wipefs --noheadings -O TYPE "$disk")
+ [[ -z "$signatures" ]]
+ [[ -z "$(blkid -t LABEL=AETHER_SYS -o device)" ]]
+}
+# Do not call checks under an if/|| compound: errexit must apply to every guard.
+check_disk
+read -rp "Type ERASE $disk to confirm: " answer
+[[ "$answer" == "ERASE $disk" ]] || exit 1
+read -rsp 'Disk passphrase (16+ characters, US keyboard): ' pass; echo
+read -rsp 'Confirm passphrase: ' confirm; echo
+[[ "$pass" == "$confirm" && ${#pass} -ge 16 ]] || exit 1
+unset confirm
+check_disk
+printf 'label: gpt\nsize=256M,type=U\ntype=CA7D7CCB-63ED-4C53-861C-1742536059CC\n' | sfdisk --lock "$disk"
+udevadm settle
+prefix=$disk
+[[ "$prefix" != *[0-9] ]] || prefix+=p
+esp=${prefix}1
+data=${prefix}2
+[[ -b "$esp" && -b "$data" ]]
+opts=(--pbkdf argon2id --pbkdf-memory 262144 --pbkdf-parallel 2 --pbkdf-force-iterations 4)
+printf %s "$pass" | cryptsetup luksFormat --type luks2 --label AETHER_SYS "${opts[@]}" --batch-mode --key-file - "$data"
+printf %s "$pass" | cryptsetup open --key-file - "$data" aether-install
+openssl rand -hex 24 | tr -d '\n' >recovery
+[[ $(wc -c <recovery) == 48 ]]
+printf %s "$pass" | cryptsetup luksAddKey "${opts[@]}" --key-file - "$data" recovery
+unset pass
+cryptsetup open --test-passphrase --key-file recovery "$data"
+mkfs.ext4 -q /dev/mapper/aether-install
+mount -o nosuid,nodev,noexec /dev/mapper/aether-install data
+cp /mnt/verified/aether.sfs data/
+(cd data; sha256sum -c /mnt/verified/root.sha256)
+mkfs.vfat -F32 "$esp"
+mount -o nosuid,nodev,noexec,umask=077 "$esp" esp
+mkdir -p esp/EFI/BOOT
+cp disk.efi esp/EFI/BOOT/BOOTX64.EFI
+sync
+cmp disk.efi esp/EFI/BOOT/BOOTX64.EFI
+echo 'Store this verified recovery key offline, separately from the disk.'
+cat recovery; echo
+read -rp 'Press Enter after saving your key. ' answer
+clear
+echo 'Installation verified. Shut down, remove the ISO, then boot the disk in UEFI mode.'
+echo 'Create a new local account password on the first boot.'

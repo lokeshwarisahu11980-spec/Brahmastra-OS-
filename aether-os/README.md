@@ -1,3 +1,15 @@
+# Aether Secure Preview 0.5
+
+The default build now produces a signed x86-64 UEFI live image. Read
+[the secure build instructions](security/BUILD.md) and [the local security and
+recovery guide](security/SECURITY.md) first. Use a disposable VM. This preview
+has no production signing identity or physical hardware qualification.
+
+## Historical 0.4 developer images
+
+The following instructions only apply to the old developer images, available
+by explicitly setting `AETHER_EDITION=legacy-vm`. They are insecure for real data.
+
 # Aether 0.4 · Solstice
 
 A bootable x86-64 Linux desktop preview with a native GTK App Store, Settings app, dock, launcher and task switcher. Alpine Linux 3.22 provides the base system, Linux 6.12 LTS the kernel, OpenRC the services, LightDM the login screen and Xfce 4.20 the window manager and desktop utilities.
@@ -33,14 +45,23 @@ The 23 applications come from Alpine Linux 3.22. The package manager checks sign
 - Use Window in the top menu bar to switch, minimize, maximize or tile windows. The bar provides shared desktop commands. Individual applications keep their own menus.
 - Open Control Center with the sliders beside the clock to change transparency, animations and Do Not Disturb. Settings → Accessibility → Reduce motion also turns off desktop transitions. The browser viewer follows your device’s motion preference.
 
+- Open Calculator from Home, the dock, or Super + C. Use Enter to evaluate and Escape to clear. Calculator uses the Cairo renderer on basic VM displays. Currency conversions depend on exchange-rate data and can be unavailable offline.
 - Open Settings from the gear on the dock or with Super + I. Search with Ctrl + F. The display name in Account applies to the Settings profile. It leaves the Linux login name unchanged.
 - Choose Appearance for desktop wallpapers, color mode, the Aether accent, window shadows and interface animations. Some applications use their own themes.
 - Open Home from the mint icon or Super + Space. Use All apps to browse installed programs. Press Super + E for Files or Ctrl + Alt + T for Terminal.
 - Use Task view beside Home or press Super + Z. Snap, maximize or minimize individual windows, or choose Tile windows for up to four apps. App minimum sizes can limit tiling on small screens. Choose a desktop in a window’s menu to move it.
 - Switch apps with Alt + Tab, snap with Super + Left or Right, switch desktops with Ctrl + Alt + Left or Right and show the desktop with Super + D. Super is usually the Windows key or Command key mapped by the VM.
 - On a phone in portrait orientation, tap Menus or Controls to zoom into either end of the menu bar. Tap Desktop to return. Use Home, Store, Settings and Tasks in the browser toolbar. Rotate for a wider view. Pinch to zoom and pan with two fingers. Choose Fit for two-finger scrolling in applications.
-- The hosted preview uses the live CD in a mirror-only QEMU guest with no audio stream. A VM detects only devices exposed to it. In a local VM with networking, a Wi-Fi connection on the host usually appears as Ethernet in the guest.
+- The browser desktop uses an isolated Linux session or a QEMU guest, with a private package mirror and no audio stream. A VM detects only devices exposed to it. In a local VM with networking, a Wi-Fi connection on the host usually appears as Ethernet in the guest.
 - This edition has an English interface. Use Time & language to set the menu bar clock and select additional keyboard layouts. Updates require a new image.
+
+## Files in the live ISO and browser build
+
+- Open Files from the dock. Start with Quick Access or choose My files for the full home directory. Drive capacity reflects the mounted file system. The three totals below it cover visible personal files, excluding hidden items, symbolic links and nested mounts.
+- Use Ctrl+T, Ctrl+Tab and Ctrl+W for tabs. Alt+Left, Alt+Right and Alt+Up navigate the current tab. Ctrl+L edits the path. Ctrl+F narrows the current list by name. On Home it searches immediate home entries and recent files.
+- Ctrl+1 through Ctrl+5 select Grid, List, Details, Columns and Gallery. Ctrl+plus and Ctrl+minus adjust the icon size. F4 toggles information and F9 toggles the sidebar. Space previews supported files. PDF and video previews show one page or frame. Open launches the associated application.
+- Drag folders to Favorites or use the context menu. Drag onto a pin to insert before it. Drop files into a directory to copy them. Use Ctrl+X and Ctrl+V in the same Files window to move them. F2 renames, Delete moves to Trash and Ctrl+Shift+N creates a folder.
+- Share copies paths or local file links. These links do not grant access from another computer. Thunar handles Trash, transfer progress, conflicts and properties. For advanced actions such as permissions or remote locations use More → Open in Thunar.
 
 ## Scope and safety
 

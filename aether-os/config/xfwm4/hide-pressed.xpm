@@ -1,0 +1,36 @@
+/* XPM */
+static char *hide_pressed[] = {
+/* columns rows colors chars-per-pixel */
+"22 26 4 1 ",
+"  c None",
+". c #604C21",
+"X c #FFBD44",
+"o c white",
+/* pixels */
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"         oooo         ",
+"       ooXXXXoo       ",
+"      oXXXXXXXXo      ",
+"     oXXXXXXXXXXo     ",
+"     oXXXXXXXXXXo     ",
+"    oXXXXXXXXXXXXo    ",
+"    oXXX......XXXo    ",
+"    oXXX......XXXo    ",
+"    oXXXXXXXXXXXXo    ",
+"     oXXXXXXXXXXo     ",
+"     oXXXXXXXXXXo     ",
+"      oXXXXXXXXo      ",
+"       ooXXXXoo       ",
+"         oooo         ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      "
+};

@@ -29,15 +29,15 @@ class Store(Gtk.Application):
         root=box()
         w.add(root)
         rail=put(root,box(True,5,'rail'))
-        rail.set_size_request(222,-1)
-        head=put(rail,box(False,17,pad=17))
-        put(head,traffic(w))
-        put(head,drag(w,label('App Store','app-title')),True)
+        rail.set_size_request(241,-1)
+        sidebar_title(rail,w,'App Store')
         self.search=put(rail,css_class(Gtk.SearchEntry(placeholder_text='Search apps'),'search'))
         self.search.set_margin_start(12)
         self.search.set_margin_end(12)
         self.search.connect('search-changed',lambda *_:self.render())
-        nav=put(rail,box(True,5,pad=11),True)
+        self.search.connect('stop-search',lambda *_:self.panes.detail())
+        nav=box(True,5,pad=11)
+        put(rail,scroll(nav),True)
         self.buttons={}
         for i,section in enumerate(CATEGORIES):
             if i==2:put(nav,label('  Categories','sub')).set_margin_top(16)
@@ -49,25 +49,29 @@ class Store(Gtk.Application):
         put(foot,label('Alpine Linux 3.22','bold'))
         put(foot,label('Signed packages','sub'))
         main=put(root,box(True,12,pad=22),True)
-        self.heading=label('Discover','heading')
-        put(main,drag(w,self.heading))
+        self.panes=SplitView(w,rail,main,put(main,box(False,8)),'Discover')
+        self.heading=self.panes.title
+        w.connect('key-press-event',self.panes.shortcuts,self.search)
+        self.search.connect('activate',lambda *_:self.panes.detail())
+        self.search.set_tooltip_text('Find apps (Ctrl+F). Press Enter to see results.')
         self.list=box(True,9)
         self.scroll=put(main,scroll(self.list),True)
         status=put(main,box(False,9))
         self.spinner=put(status,Gtk.Spinner())
         self.notice=put(status,label('','note',ell=True),True)
-        self.default='Live session   ·   Installed apps are cleared on restart' if LIVE else 'Applications are installed for this computer'
+        self.default='Cloud · Installed apps may reset on redeploy' if CLOUD else 'Live session   ·   Installed apps are cleared on restart' if LIVE else 'Applications are installed for this computer'
         self.notice.set_text(self.default)
         self.render()
         w.show_all()
         appear(w)
-        self.search.grab_focus()
+        if rail.get_visible():self.search.grab_focus()
 
     def closing(self,*_):
         if self.busy:self.window.iconify()
         return self.busy
 
     def go(self,category):
+        self.panes.detail()
         self.current=category
         self.search.set_text('')
         self.render()
@@ -79,11 +83,11 @@ class Store(Gtk.Application):
         for name,b in self.buttons.items():css_class(b,'selected',not q and category==name)
         for child in self.list.get_children():child.destroy()
         if category=='Discover' and not q:
-            hero=put(self.list,box(False,10,'storehero',19))
+            hero=put(self.list,box(False,10,'storehero'))
             col=put(hero,box(True,5),True)
             put(col,label('AETHER  /  ESSENTIALS','kicker'))
-            put(col,label('Make it yours','heading'))
-            put(col,label('23 free apps for work, play and creativity.','note'))
+            put(col,label('Make it yours','heading',ell=True))
+            put(col,label('23 free apps for work, play and creativity.','note',ell=True))
             for name,size in [('inkscape',51),('libreoffice-writer',63),('vlc',54)]:put(hero,icon(name,size))
         count=0
         for pkg,title,group,desktop,description in APPS:
@@ -138,7 +142,10 @@ class Store(Gtk.Application):
         self.notice.set_text(('Downloading and installing ' if op=='add' else 'Removing ')+title+'…')
         def worker():
             try:
-                cmd=['doas','-n'] if LIVE else ['pkexec']
+                cmd=['doas','-n'] if LIVE and not HARDENED else ['pkexec']
+                if LIVE and Path('/run/aether-native').exists():
+                    # The disposable filesystem belongs to this unprivileged user.
+                    cmd=[]
                 proc=subprocess.Popen(cmd+['/usr/local/bin/aether-package',op,pkg],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace')
                 lines=[]
                 for line in proc.stdout:

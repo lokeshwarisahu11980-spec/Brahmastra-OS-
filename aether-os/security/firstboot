@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+stop() { echo 'Setup stopped. Restart to retry.'; sleep 30; poweroff -f; exit 1; }
+trap stop INT TERM HUP
+if [ ! -f /etc/aether-ready ]; then
+ /bin/sh -e /etc/aether-modes || stop
+ chown -R aether:aether /home/aether
+ chmod 700 /home/aether /root /mnt/cow
+ chmod 640 /etc/shadow
+ chown root:shadow /etc/shadow
+ if grep -qw aether=disk /proc/cmdline; then
+  echo 'Aether encrypted disk session' >/etc/aether-mode
+ else
+  echo 'Aether live session' >/etc/aether-mode
+ fi
+ printf '\033[2J\033[H\033[1;36m   A E T H E R\033[0m    /    Security setup\n\n'
+ cat /etc/aether-mode
+ echo 'Set a password for aether (at least 14 characters).'
+ echo 'Use this password at the login screen and to administer Aether.'
+ echo 'Live passwords and changes expire at shutdown.'
+ until /usr/bin/passwd aether; do echo 'Try a longer, unique passphrase.'; sleep 2; done
+ touch /etc/aether-ready
+fi
+trap - INT TERM HUP
+if [ -c /dev/fb0 ] && [ -x /sbin/aether-splash ]; then
+ /sbin/aether-splash sysinit &
+fi
+exec /sbin/init

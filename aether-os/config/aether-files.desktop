@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Files
+Type=Application
+Exec=aether-files %u
+Icon=/usr/local/share/aether/art/appFolderClosed.svg
+Categories=System;FileManager;
+MimeType=inode/directory;
+StartupWMClass=Aether-files

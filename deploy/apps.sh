@@ -23,6 +23,7 @@ check_window 'Thunar' thunar "$HOME/Documents"
 check_window 'Mousepad' mousepad
 check_window 'Ristretto' ristretto
 check_window 'Terminal' xfce4-terminal --disable-server
-check_window 'Task Manager' xfce4-taskmanager
-check_window 'Calculator' gnome-calculator
+check_window "Task Manager" aether-activity
+check_window 'Calculator' aether-calculator
+python3 /opt/aether/aether-os/tests/files.py
 touch /run/aether/apps-tested

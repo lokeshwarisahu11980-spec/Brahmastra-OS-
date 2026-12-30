@@ -7,6 +7,11 @@ if [ ! -e .aether-initialized ]; then
     cp -Rn /etc/aether-defaults/. .
     touch .aether-initialized
 fi
+export AETHER_CLOUD=1 XCURSOR_THEME=Aether-Aurora XCURSOR_SIZE=32
+if [ ! -e .aether-cloud-05 ]; then
+    cp -Rn /etc/aether-defaults/.config/. .config/
+    touch .aether-cloud-05
+fi
 export DISPLAY=:1 XDG_RUNTIME_DIR=/run/aether XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_TYPE=x11
 export GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan
 Xvnc :1 -geometry 1280x800 -depth 24 -SecurityTypes None -rfbport -1 \

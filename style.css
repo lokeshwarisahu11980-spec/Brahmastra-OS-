@@ -682,21 +682,36 @@ pre {
   background: none;
   outline: none;
 }
+#Calculator {
+  width: min(382px, 100%);
+  height: min(522px, 100% - 130px);
+}
+#Calculator.max {width:100%;}
+#Calculator .body {display:flex;flex-direction:column;gap:14px;padding:16px;}
 #Calculator output {
-  display: block;
-  text-align: right;
-  font-size: 34px;
-  overflow: auto;
+  display:block; text-align:right; padding:14px;
+  font: 600 clamp(26px, 5vw, 36px)/1.2 Inter, sans-serif;
+  letter-spacing:-.04em; font-variant-numeric:tabular-nums;
+  overflow:auto; flex-shrink:0; border-radius:14px;
+  background:linear-gradient(120deg,var(--shade),color-mix(in srgb,var(--accent) 12%, transparent));
 }
 .keys {
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  height: 80%;
+  grid-template-rows: repeat(5,minmax(40px,1fr));
+  gap: 8px;
+  flex:1;
 }
-.keys button:nth-child(4n) {
-  background: #6857e8 !important;
-  color: white;
+#Calculator .keys button {
+  background:var(--panel);font-size:18px;font-weight:600;border-radius:13px;
+  box-shadow:0 1px 3px #16224613;
 }
+#Calculator .keys button:nth-child(4n) {background:color-mix(in srgb,var(--accent) 24%, var(--panel));}
+#Calculator .keys button:first-child {background:color-mix(in srgb,#ff8388 20%,var(--panel));}
+#Calculator .keys button:last-child {background:linear-gradient(145deg,#346bf4,#6646d9);color:white;}
+#Calculator .keys button:hover {box-shadow:inset 0 0 0 2px var(--accent);}
+article button:focus-visible, #popup button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+article nav {background:linear-gradient(110deg,var(--shade),color-mix(in srgb,var(--accent) 12%, transparent));}
+article nav button {min-height:28px;min-width:28px;}
 #lock {
   z-index: 40000;
   gap: 60px;
@@ -1060,9 +1075,6 @@ body input {
   accent-color: var(--accent);
 }
 .on,
-#Calculator .keys button:nth-child(4n) {
-  background: var(--accent) !important;
-}
 .selected {
   outline-color: var(--accent);
 }

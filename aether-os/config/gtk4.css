@@ -1,0 +1,50 @@
+/* GTK 4 / libadwaita. Mix against the current theme so dark mode and
+   accessibility themes keep their own foreground and background contrast. */
+window { font-family: Inter, sans-serif; }
+headerbar {
+  background: linear-gradient(120deg, mix(@window_bg_color,#6d9cff,.13), mix(@window_bg_color,#b692ff,.12));
+  box-shadow: inset 0 -1px alpha(currentColor,.08);
+}
+headerbar button, entry, popover contents { border-radius: 11px; }
+button:focus-visible, entry:focus-visible { outline: 2px solid @accent_color; outline-offset: -2px; }
+windowcontrols button { padding: 4px; }
+windowcontrols button > image {
+  min-width: 16px; min-height: 16px; padding: 1px; border-radius: 50%;
+  box-shadow: inset 0 1px alpha(white,.55),0 1px 2px alpha(black,.15);
+  color: transparent;
+}
+windowcontrols .close > image { background: #fc615d; }
+windowcontrols .minimize > image { background: #ffbd44; }
+windowcontrols .maximize > image { background: #28c943; }
+windowcontrols:hover button > image, windowcontrols button:focus-visible > image { color: #312634; }
+.math-buttons grid { border-spacing: 7px; }
+.math-buttons grid > button, .math-buttons grid > menubutton > button {
+  border-radius: 13px;
+  background: mix(@window_bg_color,#8094ce,.17);
+  box-shadow: inset 0 0 0 1px alpha(currentColor,.045), 0 1px 2px alpha(black,.07);
+  font-weight: 600;
+  transition: background-color 110ms ease-out, box-shadow 110ms ease-out;
+}
+.math-buttons grid button.number-button, .math-buttons grid button.numeric-point-button {
+  background: @card_bg_color; font-size: 1.3em; font-weight: 600;
+}
+.math-buttons grid button.operator-button {
+  background: mix(@window_bg_color,#7595fa,.26);
+  color: @accent_color; font-weight: 700;
+}
+.math-buttons grid button.clear-button {
+  background: mix(@window_bg_color,#fa7687,.19); color: @destructive_color;
+}
+.math-buttons grid button.suggested-action {
+  background: linear-gradient(145deg,#346bf4,#6646d9);
+  box-shadow: 0 3px 6px alpha(#324ee5,.23);
+  color: white; font-size: 1.45em;
+}
+.math-buttons grid button:hover { box-shadow: inset 0 0 0 2px alpha(@accent_color,.55); }
+.math-buttons grid button:active, .math-buttons grid button.keyboard-activating { box-shadow: inset 0 0 0 99px alpha(@accent_color,.2); }
+.display-container .sourceview { font-size: 1.65em; font-weight: 600; }
+.display-container .history-view {
+  background: linear-gradient(135deg,mix(@window_bg_color,#839fff,.12),mix(@window_bg_color,#a581f4,.095));
+}
+.display-container .history-view row {padding: 5px 2px;}
+.display-container .history-view row:hover {background: alpha(@accent_color,.07);}

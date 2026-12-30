@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+[[ $EUID == 0 && -t 0 ]] || exit 1
+echo 'Connect your FIDO security key and touch it when prompted.'
+echo 'This adds a second factor to graphical login and unlock. Keep your local console password for recovery.'
+work=$(mktemp -d /run/enroll.XXXXXXXX)
+pamu2fcfg -u aether -o pam://aether -i pam://aether >"$work/key"
+grep -q '^aether:.' "$work/key"
+install -m600 "$work/key" /etc/security/aether-u2f
+for path in /etc/pam.d/lightdm /etc/pam.d/xfce4-screensaver; do
+ if ! grep -q pam_u2f "$path"; then
+  echo 'auth required pam_u2f.so authfile=/etc/security/aether-u2f origin=pam://aether appid=pam://aether cue' >>"$path"
+ fi
+done
+echo 'Security key required for graphical sign-in and screen unlock.'

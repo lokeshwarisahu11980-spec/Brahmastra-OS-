@@ -1,0 +1,7 @@
+#!/bin/sh
+# GTK 4's GL renderer aborts on systems without GLES, before it can fall
+# back. The Cairo renderer works on the live display and basic VM graphics.
+if [ -f /run/aether-native ] || [ ! -r /usr/lib/libGLESv2.so.2 ]; then
+    export GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan
+fi
+exec /usr/bin/gnome-calculator "$@"

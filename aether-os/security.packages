@@ -1,0 +1,5 @@
+cryptsetup device-mapper dosfstools gptfdisk nftables apparmor bubblewrap
+gnome-keyring gnome-keyring-pam pam-u2f linux-pam shadow
+tpm2-tools usbguard restic clamav-scanner networkmanager-openvpn unbound
+openssl lsblk blkid
+libpwquality xorg-server-xephyr shadow-login freshclam

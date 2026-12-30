@@ -1,0 +1,19 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DisableFeedbackCommands": true,
+    "DisableFormHistory": true,
+    "Permissions": {
+      "Location": {"BlockNewRequests": true},
+      "Camera": {"BlockNewRequests": true},
+      "Microphone": {"BlockNewRequests": true}
+    },
+    "Preferences": {
+      "browser.newtabpage.activity-stream.showSponsored": false,
+      "browser.newtabpage.activity-stream.showSponsoredTopSites": false,
+      "browser.crashReports.unsubmittedCheck.autoSubmit2": false
+    }
+  }
+}

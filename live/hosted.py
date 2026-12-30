@@ -1,6 +1,6 @@
 """Single-owner desktop service behind a TLS-terminating reverse proxy."""
 import asyncio
-import hmac
+from identity import identity, secure_headers
 import logging
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import signal
 import struct
 import time
 
-from aiohttp import BasicAuth, web
+from aiohttp import web
 import server
 
 LOG = logging.getLogger("aether")
@@ -21,7 +21,9 @@ PORT = int(os.environ.get("PORT", "3000"))
 server.HOST = os.getenv("AETHER_HOST") or os.getenv("RAILWAY_PUBLIC_DOMAIN", "")
 if not server.HOST or any(c in server.HOST for c in "/ \n"):
     raise SystemExit("Set AETHER_HOST to the public HTTPS hostname")
-server.SOCKET = SOCKET
+server.NATIVE = True
+server.PORT = PORT
+server.STATE = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
 RUN.mkdir(mode=0o700, exist_ok=True)
 os.chown(RUN, 1000, 1000)
 os.chown("/home/aether", 1000, 1000)
@@ -115,28 +117,17 @@ class Desktop(server.Machine):
 
 
 desktop = Desktop()
+desktop.socket = SOCKET
+desktop.hosted = True
 server.guest = desktop
 
 
-@web.middleware
-async def authenticate(request, handler):
-    if request.path == "/healthz":
-        return await handler(request)
-    try:
-        auth = BasicAuth.decode(request.headers.get("Authorization", ""), encoding="utf-8")
-        valid = auth.login == "aether" and hmac.compare_digest(auth.password.encode(), PASSWORD.encode())
-    except (ValueError, UnicodeError):
-        valid = False
-    if not valid:
-        raise web.HTTPUnauthorized(headers={"WWW-Authenticate": 'Basic realm="Aether", charset="UTF-8"'})
-    if request.path == "/":
-        raise web.HTTPFound("/live/")
-    return await handler(request)
-
+authenticate = identity(PASSWORD, server.HOST)
+del PASSWORD
 
 async def health(request):
     ok = await desktop.ready()
-    return web.json_response({"desktop": "ready" if ok else "unavailable"},
+    return web.json_response({"desktop": "ready" if ok else "unavailable", "version": "0.5-cloud", "revision": os.getenv("RAILWAY_GIT_COMMIT_SHA", "")[:40]},
                              status=200 if ok else 503, headers={"Cache-Control": "no-store"})
 
 
@@ -172,6 +163,7 @@ async def monitor(app):
 
 logging.basicConfig(level=logging.INFO)
 app = web.Application(middlewares=[authenticate, server.access], client_max_size=1024*1024)
+app.on_response_prepare.append(secure_headers)
 app.cleanup_ctx.extend([server.lifecycle, monitor])
 app.router.add_get("/healthz", health)
 app.add_routes([

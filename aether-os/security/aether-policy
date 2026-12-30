@@ -1,0 +1,76 @@
+#!/bin/sh
+set -eu
+export PATH=/sbin:/usr/sbin:/usr/bin:/bin
+[ "$(id -u)" = 0 ] || exit 1
+umask 077
+status() {
+ mkdir -p /run/aether-security
+ chmod 755 /run/aether-security
+ {
+  if nft list chain inet aether input | grep -q 'policy drop' && nft list chain inet aether forward | grep -q 'policy drop'; then
+   echo "Firewall=$(sed -n 's/.*# profile://p' /etc/nftables.nft)"
+  fi
+  if grep -q '^/usr/bin/clamscan (enforce)' /sys/kernel/security/apparmor/profiles 2>/dev/null; then echo 'Scanner=confined'; fi
+  if cryptsetup status aether 2>/dev/null |grep -q 'LUKS2' && [ "$(findmnt -nro MAJ:MIN --target /mnt/cow)" = "$(lsblk -dnro MAJ:MIN /dev/mapper/aether)" ]; then echo 'Disk=LUKS2'; fi
+  for f in /sys/firmware/efi/efivars/SecureBoot-8be4df61-*; do
+    [ -f "$f" ] && echo "SecureBoot=$(od -An -tu1 "$f" | awk 'NF == 5 && ($5 == 0 || $5 == 1) {print $5}' )"
+  done
+  [ ! -f /sys/kernel/security/tpm0/binary_bios_measurements ] || echo 'Measured=Log present'
+  if rc-service usbguard status >/dev/null 2>&1; then echo 'USB=Running'; fi
+  if rc-service unbound status >/dev/null 2>&1 && grep -q '^nameserver 127.0.0.1$' /etc/resolv.conf; then echo 'DNS=Local resolver'; fi
+  if grep -q pam_u2f /etc/pam.d/lightdm; then echo 'FIDO=Required'; fi
+  date -u '+Checked=%Y-%m-%d %H:%M UTC'
+ } >/run/aether-security/status.new
+ chmod 644 /run/aether-security/status.new
+ mv /run/aether-security/status.new /run/aether-security/status
+}
+case "${1:-}" in
+ status) status; exit ;;
+ public|private|trusted)
+  case "$1" in
+   public) rule="" ;;
+   private) rule="ip saddr { 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12 } icmp type echo-request limit rate 5/second accept" ;;
+   trusted) rule="ip saddr { 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12 } udp dport 5353 ip daddr 224.0.0.251 accept" ;;
+  esac
+  sed "s|.*# profile:.*|  $rule # profile:$1|" /etc/nftables.nft >/etc/nftables.next
+  nft -c -f /etc/nftables.next
+  nft -f /etc/nftables.next
+  mv /etc/nftables.next /etc/nftables.nft ;;
+ usb-lock)
+  echo 'Only attached devices will be authorized. Keep your keyboard connected.'
+  printf 'Type TRUST to enroll the currently connected devices: '
+  read -r answer
+  [ "$answer" = TRUST ] || exit 1
+  usbguard generate-policy > /etc/usbguard/rules.new
+  [ -s /etc/usbguard/rules.new ]
+  mv /etc/usbguard/rules.new /etc/usbguard/rules.conf
+  rc-service usbguard restart
+  rc-update add usbguard default ;;
+ usb-unlock)
+  rc-update del usbguard default
+  rc-service usbguard stop
+  echo 'Restart to reconnect blocked devices.' ;;
+ dns-on)
+  unbound-checkconf /etc/unbound/aether.conf
+  echo 'cfgfile="/etc/unbound/aether.conf"' >> /etc/conf.d/unbound
+  chmod 644 /etc/conf.d/unbound
+  rc-service unbound restart
+  rc-update add unbound default
+  printf '[main]\ndns=none\n' >/etc/NetworkManager/conf.d/90-aether-dot.conf
+  chmod 644 /etc/NetworkManager/conf.d/90-aether-dot.conf
+  nmcli general reload
+  echo 'nameserver 127.0.0.1' >/etc/resolv.conf ;;
+ dns-off)
+  if [ -e /etc/NetworkManager/conf.d/90-aether-dot.conf ]; then unlink /etc/NetworkManager/conf.d/90-aether-dot.conf; fi
+  nmcli general reload
+  rc-update del unbound default
+  rc-service unbound stop ;;
+ signatures) freshclam ;;
+ update) printf '\033[1;36m   A E T H E R\033[0m    /    Security updates\n\n'; apk update && apk upgrade --simulate && printf 'Apply signed package updates? Type APPLY: ' && read -r answer && [ "$answer" = APPLY ] || exit 1
+  apk upgrade ;;
+ *) exit 2 ;;
+esac
+mkdir -p /run/aether-security
+printf '%s  %s\n' "$(date -u '+%F %T UTC')" "$1" >> /var/log/aether-security.log
+chmod 644 /var/log/aether-security.log
+status

@@ -28,6 +28,7 @@ fs.writeFileSync(
 );
 require("esbuild").buildSync({
   entryPoints: [path.join(__dirname, "app.js")],
+  inject: [path.join(__dirname, "socket-states.js")],
   format: "esm",
   bundle: true,
   minify: true,

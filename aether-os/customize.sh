@@ -13,6 +13,7 @@ cat >"$xf/xfwm4.xml" <<'XML'
 <property name="vblank_mode" type="string" value="off"/>
 <property name="wrap_windows" type="bool" value="false"/>
 <property name="tile_on_move" type="bool" value="true"/>
+<property name="theme" type="string" value="Aether"/>
 <property name="button_layout" type="string" value="CHM|"/>
 <property name="cycle_workspaces" type="bool" value="false"/>
 <property name="workspace_count" type="int" value="3"/>
@@ -83,12 +84,8 @@ gtk-theme-name=Adwaita
 gtk-icon-theme-name=Papirus
 gtk-font-name=Inter 10
 gtk-enable-animations=true
+gtk-decoration-layout=close,minimize,maximize:
 CONF
-cat >"$conf/gtk-3.0/gtk.css" <<'CSS'
-.xfce4-panel, .xfce4-panel.background {background-color:rgba(24,28,60,0.78);color:white;font-family:Inter;font-size:13px;}
-.xfce4-panel button {background:transparent;color:#edf9f6;border:none;margin:2px;border-radius:8px;}
-.xfce4-panel button:checked, .xfce4-panel button:hover {background:rgba(255,255,255,0.19);}
-CSS
 cat >"$conf/user-dirs.dirs" <<'CONF'
 XDG_DESKTOP_DIR="$HOME/Desktop"
 XDG_DOWNLOAD_DIR="$HOME/Downloads"
@@ -151,7 +148,7 @@ printf 'Welcome to Aether. Read /usr/local/share/aether/Guide.txt for the deskto
 # Let the Aether shell own the menu bar and reserve its screen space.
 sed -e '/name="Client2_Command"/,/name="Client2_PerScreen"/d' \
     -e 's/Client3_/Client2_/g;s/Client4_/Client3_/g;s/name="Count" type="int" value="5"/name="Count" type="int" value="4"/' \
-    etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml > "$xf/xfce4-session.xml"
+    etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml | sed '/<property name="general" type="empty">/a\    <property name="SaveOnExit" type="bool" value="false"/>' > "$xf/xfce4-session.xml"
 install -m755 "$src/shell/package" usr/local/bin/aether-package
 install -m644 "$src/shell/catalog" usr/local/share/aether/catalog
 printf 'http://10.0.2.100/main\nhttp://10.0.2.100/community\n' >etc/aether-mirror
@@ -169,17 +166,28 @@ Exec=/usr/local/bin/aether-store
 StartupWMClass=Aether-store
 Categories=System;PackageManager;
 DESK
+# Use one set of window controls for applications decorated by Xfwm.
+install -d usr/share/themes/Aether/xfwm4
+cp -a "$src/config/xfwm4/." usr/share/themes/Aether/xfwm4/
+chmod -R a+rX usr/share/themes/Aether
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/local/share/aether/power.py' >usr/local/bin/aether-power
+chmod 755 usr/local/bin/aether-power
+install -d usr/share/icons/Aether-Aurora
+cp -a "$src/config/cursors/." usr/share/icons/Aether-Aurora/
+chmod -R a+rX usr/share/icons/Aether-Aurora
+sed -i '/gtk-enable-animations=true/a gtk-cursor-theme-name=Aether-Aurora\ngtk-cursor-theme-size=32' "$conf/gtk-3.0/settings.ini"
+sed -i 's/name="CursorThemeName" type="string" value=""/name="CursorThemeName" type="string" value="Aether-Aurora"/;s/name="CursorThemeSize" type="int" value="0"/name="CursorThemeSize" type="int" value="32"/' "$xf/xsettings.xml"
 
-printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/local/share/aether/files.py "$@"' >usr/local/bin/aether-files
-chmod 755 usr/local/bin/aether-files
-cat >usr/share/applications/aether-files.desktop <<'DESKTOP'
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/local/share/aether/activity.py' >usr/local/bin/aether-activity
+chmod 755 usr/local/bin/aether-activity
+cat >usr/share/applications/aether-activity.desktop <<'DESK'
 [Desktop Entry]
 Type=Application
-Name=Files
-Exec=aether-files %f
-Icon=/usr/local/share/aether/art/appFolderClosed.svg
-StartupWMClass=Aether-files
-Categories=System;FileManager;
-MimeType=inode/directory;
-DESKTOP
-printf '[Default Applications]\ninode/directory=aether-files.desktop\n' >"$conf/mimeapps.list"
+Name=Task Manager
+Comment=View running processes and performance
+Icon=/usr/local/share/aether/art/appActivity.svg
+Exec=/usr/local/bin/aether-activity
+StartupWMClass=Aether-activity
+Categories=System;Monitor;
+DESK
+bash "$src/configure-ui.sh" "$PWD"

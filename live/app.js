@@ -9,7 +9,7 @@ const portrait = matchMedia("(orientation:portrait) and (max-width: 900px)");
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 let remote,
   connected = false,
-  polling = !window.WebSocket;
+  polling = typeof window.WebSocket !== "function";
 let nextAttempt,
   attempts = 0,
   generation = 0,
@@ -129,6 +129,20 @@ function focusBar(side) {
 by("menus").onclick = () => focusBar(-1);
 by("controls").onclick = () => focusBar(1);
 by("overview").onclick = () => focusBar(0);
+by("focusWindow").onclick = () => {
+  if (!desktopReady) return;
+  // Keep the keypad and its title bar in reach on narrow portrait displays.
+  const fit = Math.min(
+    stage.clientWidth / canvas.width,
+    stage.clientHeight / canvas.height,
+  );
+  easeTo(() => {
+    zoom = clamp(Math.min(stage.clientWidth / 508, stage.clientHeight / 708) / fit, 1, 4);
+    cx = 0.5;
+    cy = 0.47;
+  });
+  refocus();
+};
 function defaultView(framing = 996) {
   zoom = 1;
   cx = cy = 0.5;
@@ -255,8 +269,9 @@ async function connect(restart = false) {
   const run = ++generation;
   clearConnection();
   try {
-    if (restart) status("Starting a fresh session", "Booting Aether OS…");
-    const { uptime } = await request(restart ? "restart" : "boot");
+    if (restart) status("Restarting desktop", "Booting Aether OS…");
+    const { uptime, native, hosted } = await request(restart ? "restart" : "boot");
+    by("signout").hidden = !hosted;
     if (run !== generation) return;
     const socket = new URL("console/socket", location.href);
     socket.protocol = location.protocol === "https:" ? "wss:" : "ws:";
@@ -265,7 +280,8 @@ async function connect(restart = false) {
     });
     remote = r;
     r.scaleViewport = true;
-    r.qualityLevel = 8;
+    r.qualityLevel = native ? 6 : 8;
+    if (native) r.compressionLevel = 2;
     r.background = "transparent";
     r.showDotCursor = true;
     canvas = target.querySelector("canvas");
@@ -286,17 +302,18 @@ async function connect(restart = false) {
       attempts = 0;
       const since = performance.now();
       status(
-        uptime < 60 ? "Starting Aether OS" : "Opening desktop",
-        uptime < 60
+        native || uptime >= 60 ? "Opening desktop" : "Starting Aether OS",
+        !native && uptime < 60
           ? "A fresh boot can take a minute or two."
           : "Connecting to your session…",
       );
       // Wake a display that has gone to sleep without typing into an app.
-      if (uptime > 120) r.sendKey(0xffe1, "ShiftLeft");
+      if (!native && uptime > 120) r.sendKey(0xffe1, "ShiftLeft");
       watch = setInterval(() => {
         if (run !== generation) return;
         const seconds = (performance.now() - since) / 1000;
         if (
+          (native && seconds > 30) ||
           (seconds > 5 && uptime > 95) ||
           uptime + seconds > 115 ||
           seconds > 95
@@ -352,7 +369,7 @@ function shortcut(sym, code, width) {
   easeTo(() => defaultView(width));
   refocus();
 }
-by("home").onclick = () => shortcut(32, "Space", 612);
+by("home").onclick = () => shortcut(32, "Space", 730);
 by("store").onclick = () => shortcut(98, "KeyB", 996);
 by("settings").onclick = () => shortcut(105, "KeyI", 996);
 by("tasks").onclick = () => shortcut(122, "KeyZ", 825);

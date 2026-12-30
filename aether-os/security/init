@@ -1,0 +1,81 @@
+#!/bin/busybox sh
+export PATH=/bin:/sbin
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sysfs /sys
+exec </dev/console >/dev/console 2>&1
+# Clear firmware output and request text console takeover before probing fb0.
+printf '\033[30;40m.\n\033[0m\033[2J\033[H'
+start_motion() {
+ /bin/aether-splash boot &
+ motion=$!
+}
+end_motion() {
+ if [ -n "$motion" ]; then
+  kill "$motion" 2>/dev/null || :
+  wait "$motion" 2>/dev/null || :
+  motion=
+ fi
+ printf '\033[?25h'
+}
+fail() { end_motion; echo "Startup stopped: $1"; sleep 30; poweroff -f; exit 1; }
+start_motion
+while read -r mod; do insmod "$mod" 2>/dev/null || :; done </modules
+mkdir -p /run/cryptsetup /dev/mapper /verified
+mount -t tmpfs -o size=1400m,mode=0700 tmpfs /verified || fail 'Memory unavailable'
+# The mode and digest are inside the signed initramfs, never read from an editable boot menu.
+case "$(cat /edition)" in
+live)
+ for attempt in $(seq 1 25); do
+  for dev in /dev/sr* /dev/sd? /dev/vd? /dev/nvme*n*; do
+   [ -b "$dev" ] || continue
+   if mount -t iso9660 -o ro,nosuid,nodev,noexec "$dev" /disc 2>/dev/null; then
+    [ ! -f /disc/boot/aether.sfs ] || break 2
+    umount /disc
+   fi
+  done
+  sleep 1
+ done
+ src=/disc/boot
+ mount -t tmpfs -o mode=0700,size=50% tmpfs /cow || fail 'Session storage'
+ ;;
+disk)
+ for attempt in $(seq 1 30); do
+  dev=$(/sbin/blkid -t LABEL=AETHER_SYS -o device | head -1)
+  [ -n "$dev" ] && break
+  sleep 1
+ done
+ [ -n "$dev" ] || fail 'Encrypted system volume missing'
+ end_motion
+ printf '\033[2J\033[H\033[1;36m   A E T H E R\033[0m    /    Disk unlock\n\n'
+ echo 'Enter your disk passphrase or offline recovery key.'
+ cryptsetup open --type luks2 "$dev" aether || fail 'Disk locked'
+ mount -t ext4 -o rw /dev/mapper/aether /cow || fail 'Encrypted storage'
+ start_motion
+ src=/cow
+ ;;
+*) fail 'Unknown boot mode' ;;
+esac
+size=$(stat -c %s "$src/aether.sfs") || fail 'System image unavailable'
+echo "$size 0" >/run/aether-progress
+cp "$src/aether.sfs" /verified/aether.sfs || fail 'System image missing'
+cd /verified
+cp /root.sha256 . || fail "Missing manifest"
+if [ -f /disk.sha256 ]; then cp /disk.sha256 . || fail "Missing disk manifest"; fi
+sha256sum -c /root.sha256 >/dev/null &
+hash=$!
+echo "$size $hash" >/run/aether-progress
+wait "$hash" || fail 'System image integrity failure'
+cd /
+mount -t squashfs -o loop,ro /verified/aether.sfs /base || fail 'System image unavailable'
+mkdir -p /cow/work /cow/upper
+mount -t overlay overlay -o lowerdir=/base,upperdir=/cow/upper,workdir=/cow/work /newroot || fail 'Unable to mount overlay'
+end_motion
+for name in disc base cow verified; do
+ if grep -q " /$name " /proc/mounts; then
+  mount -o move /$name /newroot/mnt/$name || fail "Move $name"
+ fi
+done
+for name in sys proc dev; do mount -o move /$name /newroot/$name || fail "Move $name"; done
+exec switch_root /newroot /sbin/aether-init

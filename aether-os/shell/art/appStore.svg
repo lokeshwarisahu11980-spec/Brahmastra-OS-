@@ -3,4 +3,4 @@
 <rect x="2" y="2" width="124" height="124" rx="32" fill="url(#a)" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
 <path d="M46 47V39a18 18 0 0 1 36 0v8" stroke="white" stroke-width="8" fill="none"/>
 <path d="M29 48q1-6 8-6h54q7 0 8 6l5 46q1 11-10 11H34Q23 105 24 94Z" fill="#fff"/>
-<path d="M64 57v32m-14-14 14 14 14-14" fill="none" stroke="#3263fa" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<path d="M64 57v32m-14-14 14 14 14-14" fill="none" stroke="#3263fa" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 24 Q50 7 87 24" fill="none" stroke="white" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/></svg>

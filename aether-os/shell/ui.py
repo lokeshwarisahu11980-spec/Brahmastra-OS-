@@ -15,7 +15,9 @@ from functools import lru_cache
 Xfconf.init()
 BASE=Path(__file__).resolve().parent
 ART=BASE/'art'
+HARDENED=Path('/etc/aether/hardened').exists()
 LIVE='live' in Path('/etc/aether-mode').read_text()
+CLOUD=os.getenv("AETHER_CLOUD")=="1"
 PALETTE=['#3578f6','#7556e8','#c045d8','#e53f83','#e14c49','#ee8225','#1da563','#089aaf']
 WALLS=[('Alpine Glow','alpine.png'),('Tidal','tide.svg'),('Solstice','dunes.png'),('Lagoon','lagoon.svg'),('Petal','petal.svg'),('Iris','iris.svg')]
 CFG='aether'
@@ -165,25 +167,85 @@ def drag(win,child):
     handle.connect('button-press-event',press)
     return handle
 
-def traffic(win):
-    c=box(False,8)
-    for color,tip,cb in [('red','Close',win.close),('yellow','Minimize',win.iconify),('green','Maximize or restore',lambda:toggled(win))]:
-        b=put(c,click(Gtk.Box(),cb,'traffic '+color,tip))
-        b.set_valign(Gtk.Align.CENTER)
-    return c
+def traffic(win,minimize=None):
+    controls=box(False,2,'traffic-group')
+    for color,tip,symbol,callback in [
+        ('red','Close','×',win.close), ('yellow','Minimize','−',minimize or win.iconify),
+        ('green','Maximize or restore','+',lambda:toggled(win))]:
+        button=put(controls,click(symbol,callback,'traffic '+color,tip))
+        button.set_valign(Gtk.Align.CENTER)
+    return controls
 
 def prepare(win,name,width,height):
+    css_class(win,'aether')
     win.set_title(name)
     win.set_titlebar(css_class(Gtk.Box(),'cap'))
     win.set_position(Gtk.WindowPosition.CENTER)
-    geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
-    win.set_default_size(min(geo.width-32,width),min(geo.height-138,height))
+    geo=Gdk.Display.get_default().get_monitor(0).get_workarea()
+    win.set_default_size(min(geo.width-24,width),min(geo.height-12,height))
+
+def sidebar_title(rail,win,name):
+    header=put(rail,box(False,12,pad=15))
+    put(header,traffic(win))
+    put(header,drag(win,label(name,'app-title',ell=True)),True)
+    return header
+
+class SplitView:
+    """Use one pane at a time when the window is tiled or narrow."""
+    def __init__(self,win,rail,main,header,title):
+        self.rail=rail
+        self.main=main
+        self.compact=None
+        self.small=put(header,traffic(win))
+        self.drawer=put(header,click(glyph('PanelLeft',18),self.toggle,'round','Toggle sidebar'))
+        self.title=label(title,'heading',ell=True)
+        put(header,drag(win,self.title),True)
+        win.connect('size-allocate',self.resize)
+
+    def resize(self,win,allocation):
+        compact=allocation.width<760
+        if self.compact!=compact:
+            self.compact=compact
+            self.show_sidebar(not compact)
+
+    def show_sidebar(self,visible):
+        self.rail.set_hexpand(bool(self.compact and visible))
+        self.rail.get_parent().set_child_packing(self.rail,bool(self.compact and visible),True,0,Gtk.PackType.START)
+        self.rail.set_visible(visible)
+        self.small.set_visible(not visible)
+        self.main.set_visible(not (visible and self.compact))
+
+    def toggle(self):
+        self.show_sidebar(not self.rail.get_visible())
+
+    def detail(self):
+        if self.compact:self.show_sidebar(False)
+
+    def shortcuts(self,win,event,search):
+        if event.state&Gdk.ModifierType.CONTROL_MASK:
+            if event.keyval==Gdk.KEY_w:
+                win.close()
+                return True
+            if event.keyval==Gdk.KEY_f:
+                if search.is_ancestor(self.rail):self.show_sidebar(True)
+                else:self.detail()
+                search.grab_focus()
+                return True
+        if event.keyval==Gdk.KEY_Escape:
+            if search.get_text():search.set_text('')
+            elif self.compact and self.rail.get_visible():self.detail()
+            else:return False
+            return True
+        return False
 
 def skin(provider=None):
-    colors=['#f5f6fb','#20283b','#707990','#e3ecff','#efebf8','#ffffff','#e2e5ef','#edf0f6','#dce3f1']
+    colors=['#f5f7fd','#192441','#566482','#e3edff','#f1ebff','#ffffff','#dce3f1','#e9eef9','#dce5fa']
     if dark():colors=['#181b26','#f2f4fb','#a7b1cd','#202c43','#292439','#272b3b','#373c50','#383f54','#424963']
     defs=dict(zip('base text muted side side2 card edge pill hover'.split(),colors))
     defs['tone']=accent()
+    # Preserve contrast with white labels even for light accent swatches.
+    defs['strong']='shade(@tone,.76)'
+    defs['ink']='mix(@tone,@text,.46)'
     defs['shadow']='0 7px 15px alpha(#090a2a,.36)' if get('/general/show_frame_shadow',True,'xfwm4') else '0 0 0 0 transparent'
     return css_load(''.join(f'@define-color {k} {v};\n' for k,v in defs.items() if k!="shadow")+(BASE/'style.css').read_text().replace('0 14px 32px alpha(#090a2a,.34)',defs['shadow']),provider)
 

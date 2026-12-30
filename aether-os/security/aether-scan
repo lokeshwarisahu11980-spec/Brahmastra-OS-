@@ -1,0 +1,28 @@
+#!/bin/bash
+# Scan outside of the desktop process, with no elevation or network.
+set -euo pipefail
+umask 077
+downloads=$HOME/Downloads
+[[ -d "$downloads" && ! -L "$downloads" ]] || exit 1
+if ! compgen -G '/var/lib/clamav/*.[cC][vl]d' >/dev/null; then
+ echo 'No virus definitions available. Update signatures in Security & Privacy first.'
+ exit 1
+fi
+echo 'Scanning Downloads. Only confirmed matches can be moved to quarantine.'
+clamscan --infected --recursive --follow-dir-symlinks=0 --follow-file-symlinks=0 "$downloads" || result=$?
+case ${result:-0} in
+ 0) exit 0 ;;
+ 1) read -rp 'Type QUARANTINE to move matching regular files: ' confirm; [[ $confirm == QUARANTINE ]] || exit 1 ;;
+ *) echo 'Scan incomplete. Review the reported errors.'; exit 2 ;;
+esac
+vault=$(mktemp -d "$HOME/Quarantine.XXXXXXXX")
+while IFS= read -r -d '' f; do
+ if clamscan --infected -- "$f"; then continue; else result=$?; fi
+ if [[ $result == 1 && -f "$f" && ! -L "$f" ]]; then
+  target=$(mktemp "$vault/sample.XXXXXXXX")
+  mv -- "$f" "$target"
+  chmod 000 "$target"
+  printf '%q → %q\n' "$f" "$target" >>"$vault/manifest"
+ fi
+done < <(find "$downloads" -type f -print0)
+echo "Quarantine folder: $vault"

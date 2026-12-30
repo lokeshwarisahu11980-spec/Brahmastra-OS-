@@ -27,6 +27,6 @@ def add(path):
  data=(modules/path).read_bytes()
  (tree/'drivers'/name).write_bytes(gzip.decompress(data) if path.endswith('.gz') else data)
  paths.append('/drivers/'+name)
-for mod in 'loop isofs squashfs overlay crc32c_generic crc32c_intel ext4 sd_mod sr_mod ahci ata_piix virtio_pci virtio_blk virtio_scsi nvme xhci_pci ehci_pci uhci_hcd ohci_pci usb_storage uas usbhid hid_generic'.split():
+for mod in 'loop dm_mod dm_crypt aesni_intel algif_skcipher algif_hash tpm_crb tpm_tis i8042 atkbd isofs squashfs overlay crc32c_generic crc32c_intel ext4 sd_mod sr_mod ahci ata_piix virtio_pci virtio_blk virtio_scsi nvme xhci_pci ehci_pci uhci_hcd ohci_pci usb_storage uas usbhid hid_generic'.split():
  if mod in lookup:add(lookup[mod])
 (tree/'modules').write_text('\n'.join(paths)+'\n')

@@ -1,0 +1,36 @@
+/* XPM */
+static char *maximize_pressed[] = {
+/* columns rows colors chars-per-pixel */
+"22 26 4 1 ",
+"  c None",
+". c #1C542C",
+"X c #2BC944",
+"o c white",
+/* pixels */
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"         oooo         ",
+"       ooXXXXoo       ",
+"      oXXXXXXXXo      ",
+"     oXXXXXXXXXXo     ",
+"     oXX......XXo     ",
+"    oXXX.XXXX.XXXo    ",
+"    oXXX.XXXX.XXXo    ",
+"    oXXX.XXXX.XXXo    ",
+"    oXXX.XXXX.XXXo    ",
+"     oXX......XXo     ",
+"     oXXXXXXXXXXo     ",
+"      oXXXXXXXXo      ",
+"       ooXXXXoo       ",
+"         oooo         ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      "
+};

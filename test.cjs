@@ -43,6 +43,12 @@ const { chromium } = require("playwright");
   await p.keyboard.type("23+4");
   await p.keyboard.press("Enter");
   require("node:assert").equal(await p.textContent("#Calculator output"), "27");
+  for (const [expression, result] of [["1/0=", "Error"], ["0.2+0.1=", "0.3"], [".5*8=", "4"]]) {
+    await p.keyboard.type(expression);
+    require("node:assert").equal(await p.textContent("#Calculator output"), result);
+  }
+  await p.keyboard.press("Escape");
+  require("node:assert").equal(await p.textContent("#Calculator output"), "0");
   await p.click('[data-act="dock:Notes"]');
   await p.fill("#Notes textarea", "Saved text");
   await p.reload();

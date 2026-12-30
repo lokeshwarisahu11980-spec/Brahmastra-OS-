@@ -7,7 +7,7 @@ COPY Inter-LICENSE Lucide-LICENSE ./
 RUN node live/build.cjs
 
 FROM alpine:3.22 AS desktop
-RUN apk add --no-cache bash doas su-exec tini python3 py3-aiohttp py3-gobject3 py3-cairo py3-psutil \
+RUN apk add --no-cache bash doas su-exec tini python3 py3-argon2-cffi ffmpegthumbnailer poppler-utils py3-aiohttp py3-gobject3 py3-cairo py3-psutil \
     dbus-x11 xfce4 xfce4-terminal xfce4-taskmanager xfce4-notifyd tigervnc xrandr xwininfo \
     mousepad ristretto firefox-esr gnome-calculator gvfs evince file-roller pulseaudio-utils \
     font-inter font-noto font-noto-emoji papirus-icon-theme adwaita-icon-theme tzdata \

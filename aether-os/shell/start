@@ -7,7 +7,9 @@ if [ ! -f "$HOME/.config/aether-02" ]; then
  }
  bindkey commands '<Super>space' aether
  bindkey commands '<Super>i' 'gapplication action org.aether.Shell settings'
+ bindkey commands '<Super>e' aether-files
  bindkey commands '<Super>b' aether-store
+ bindkey commands '<Super>c' aether-calculator
  bindkey commands '<Super>z' aether-tasks
  bindkey commands '<Super>d' 'gapplication action org.aether.Shell show'
  bindkey xfwm4 '<Super>Left' tile_left_key
@@ -18,6 +20,5 @@ if [ ! -f "$HOME/.config/aether-02" ]; then
     xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor$monitor/workspace0/last-image" -n -t string -s /usr/local/share/aether/art/alpine.png
  done
  touch "$HOME/.config/aether-02"
- bindkey commands '<Super>e' aether-files
 fi
 exec /usr/bin/python3 /usr/local/share/aether/shell.py

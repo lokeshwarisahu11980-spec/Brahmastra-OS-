@@ -1,0 +1,39 @@
+#!/bin/bash
+# Open one regular file in a private nested X display with an empty home.
+set -eu
+umask 077
+[ "$(id -u)" != 0 ] || exit 1
+input=${1:?Select a file}
+[[ ! -L "$input" && -f "$input" && -r "$input" ]] || exit 1
+case "${input,,}" in
+ *.pdf) app=/usr/bin/evince; file=document.pdf ;;
+ *.png|*.jpg|*.jpeg|*.gif|*.webp) app=/usr/bin/ristretto; file=image.${input##*.} ;;
+ *) app=/usr/bin/mousepad; file=document.txt ;;
+esac
+work=$(mktemp -d "${XDG_RUNTIME_DIR:?}/preview.XXXXXXXX")
+cleanup() {
+ if [[ -n "${pid:-}" ]]; then kill "$pid" 2>/dev/null || :; fi
+ for name in "$file" auth auth-c auth-l; do
+  if [[ -f "$work/$name" ]]; then unlink "$work/$name"; fi
+ done
+ rmdir "$work" || :
+}
+trap cleanup EXIT
+# Use a copy so no host file descriptor or writable hard link survives.
+cp --reflink=auto -- "$input" "$work/$file" 2>/dev/null || cp -- "$input" "$work/$file"
+n=$((100 + RANDOM % 800))
+touch "$work/auth"
+xauth -f "$work/auth" add ":$n" . "$(mcookie)"
+Xephyr ":$n" -title 'Aether • Isolated preview' -screen 920x640 -auth "$work/auth" -nolisten tcp -noreset -extension MIT-SHM &
+pid=$!
+for i in {1..50}; do [ ! -S "/tmp/.X11-unix/X$n" ] || break; sleep .1; done
+kill -0 "$pid"
+bwrap --die-with-parent --new-session --unshare-all --unshare-user --disable-userns --cap-drop ALL \
+ --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /bin /bin --ro-bind /etc/fonts /etc/fonts \
+ --ro-bind /etc/machine-id /etc/machine-id --ro-bind /etc/passwd /etc/passwd --ro-bind /etc/group /etc/group \
+ --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --dir /home/preview \
+ --ro-bind "/tmp/.X11-unix/X$n" "/tmp/.X11-unix/X$n" --ro-bind "$work/auth" /preview.auth \
+ --ro-bind "$work/$file" "/input/$file" --clearenv --setenv PATH /usr/bin:/bin \
+ --setenv HOME /home/preview --setenv DISPLAY ":$n" --setenv XAUTHORITY /preview.auth \
+ --setenv GSETTINGS_BACKEND memory --setenv GDK_BACKEND x11 --setenv GSK_RENDERER cairo \
+ --setenv LIBGL_ALWAYS_SOFTWARE 1 --chdir /home/preview -- /usr/bin/dbus-run-session -- "$app" "/input/$file"

@@ -33,3 +33,13 @@ stream. Your phone's camera, microphone and Bluetooth remain separate.
 Live sessions are temporary. Restarting clears all changes. In the disk
 edition, sign in as aether with your first-boot password. Save a copy of
 the virtual disk before system changes. Storage is not encrypted.
+
+Files
+Open Files from the dock. Home shows personal folders, storage and recent
+items. My files opens your home directory. Use the folder context menu to
+pin favorites or drag a folder to the sidebar. Drag onto a pin to reorder.
+Ctrl+T opens a tab, Ctrl+W closes it, Ctrl+Tab switches tabs. Ctrl+L edits
+the path and Ctrl+F searches the current list. Ctrl+1 through Ctrl+5 switch
+between Grid, List, Details, Columns and Gallery. Press Space for Quick Look,
+F4 for information, F9 for the sidebar and Ctrl+H for hidden items.
+Use More > Open in Thunar for advanced file management. Trash opens there.

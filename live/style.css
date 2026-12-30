@@ -541,17 +541,23 @@ p {
   font-size: 12px;
   min-height: 36px;
   gap: 6px;
-  padding: 0 12px;
+  padding: 0 9px;
+  white-space: nowrap;
 }
 #barFocus svg {
   width: 14px;
   height: 14px;
   color: #c5d4ff;
 }
-@media (max-width: 370px) {
+@media (max-width: 390px) {
   #barFocus button {
-    padding: 0 7px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 11px;
   }
+}
+@media (max-width: 340px) {
+  #barFocus svg { display: none; }
 }
 @media (min-width: 741px) and (min-height: 531px) and (orientation: landscape) {
   #shell {

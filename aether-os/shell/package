@@ -9,8 +9,11 @@ if len(sys.argv)!=3 or sys.argv[1] not in ('add','del') or sys.argv[2] not in al
 os.chdir('/')
 args=['/sbin/apk','--no-progress','--cache-max-age','1440']
 product = Path('/sys/class/dmi/id/product_name')
-if sys.argv[1]=='del':
+native=Path('/run/aether-native').exists()
+if native or sys.argv[1]=='del':
     args.append('--no-network')
+if native and sys.argv[1]=='add':
+    args.append('--no-chown')
 if product.is_file() and product.read_text().strip()=='AetherPreview':
     args.extend(['--repositories-file','/etc/aether-mirror'])
 os.makedirs('/var/cache/apk',exist_ok=True)

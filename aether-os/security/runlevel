@@ -1,0 +1,26 @@
+#!/bin/sh
+# Preserve OpenRC exit status and leave startup output on VT6 for diagnostics.
+if [ "$1" = shutdown ]; then
+ /sbin/aether-splash shutdown &
+ pid=$!
+ /sbin/openrc shutdown
+ rc=$?
+ kill "$pid" 2>/dev/null || :
+ exit "$rc"
+fi
+if [ ! -c /dev/fb0 ] || [ ! -c /dev/tty6 ]; then
+ exec /sbin/openrc "$@"
+fi
+if [ "$1" = boot ]; then
+ touch /dev/aether-handoff
+ /sbin/aether-splash services &
+fi
+/sbin/openrc "$@" >/dev/tty6 2>&1
+rc=$?
+if [ "$1" = default ] || [ "$rc" -ne 0 ]; then
+ touch /dev/aether-ready
+fi
+if [ "$rc" -ne 0 ]; then
+ echo "Aether: OpenRC $1 exited with $rc. See Alt+F6 for details."
+fi
+exit "$rc"

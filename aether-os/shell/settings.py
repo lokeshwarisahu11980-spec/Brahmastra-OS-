@@ -23,6 +23,9 @@ PAGES={
  'account':('Account','UserRound','#7650cc','profile user login sign in session password lock')
 }
 
+if HARDENED:
+    PAGES['privacy']=('Security & Privacy','ShieldCheck','#3578f6','firewall secure boot encryption tpm backup antivirus permissions security privacy usb updates')
+
 def rounded(cr,w,h,r):
     for x,y,angle in ((w-r,r,-90),(w-r,h-r,0),(r,h-r,90),(r,r,180)):
         cr.arc(x,y,r,math.radians(angle),math.radians(angle+90))
@@ -57,11 +60,11 @@ def cover(path,h,hero=False):
 
 class Settings(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id='org.aether.Settings')
+        super().__init__(application_id='org.aether.Security' if HARDENED and '--security' in sys.argv else 'org.aether.Settings')
         self.window=None
         self.history=[]
         self.forward=[]
-        self.page='look'
+        self.page='privacy' if HARDENED and '--security' in sys.argv else 'look'
         self.compact=False
         self.first=None
 
@@ -82,10 +85,7 @@ class Settings(Gtk.Application):
         win.add(self.root)
         self.rail=put(self.root,box(True,0,'rail'))
         self.rail.set_size_request(241,-1)
-        top=box(False,22,pad=17)
-        put(top,traffic(win))
-        put(top,drag(win,label('Settings','app-title')),True)
-        put(self.rail,top)
+        sidebar_title(self.rail,win,'Settings')
         self.search=put(self.rail,css_class(Gtk.SearchEntry(placeholder_text='Search settings'),'search'))
         self.search.set_margin_start(13);self.search.set_margin_end(13)
         self.search.connect('search-changed',self.find)
@@ -107,7 +107,7 @@ class Settings(Gtk.Application):
         self.content.set_margin_bottom(22)
         self.body=body
         self.scroll=put(body,scroll(self.content),True)
-        self.scroll.set_policy(Gtk.PolicyType.EXTERNAL,Gtk.PolicyType.AUTOMATIC)
+        self.scroll.set_policy(Gtk.PolicyType.AUTOMATIC,Gtk.PolicyType.AUTOMATIC)
         self.build_nav()
         self.render()
         win.show_all()
@@ -115,7 +115,7 @@ class Settings(Gtk.Application):
         geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
         w,h=win.get_size()
         win.move(geo.x+(geo.width-w)//2,geo.y+max(40,(geo.height-h)//2-23))
-        self.small.hide()
+        self.small.set_visible(not self.rail.get_visible())
         win.set_focus(None)
 
     def sizing(self,win,allocation):
@@ -123,14 +123,21 @@ class Settings(Gtk.Application):
         if compact!=self.compact:
             self.compact=compact
             self.body.show()
+            self.rail.set_hexpand(False)
+            self.root.set_child_packing(self.rail,False,True,0,Gtk.PackType.START)
             self.rail.set_visible(not compact)
             self.small.set_visible(compact)
     def show_rail(self):
         visible=not self.rail.get_visible()
+        self.rail.set_hexpand(bool(self.compact and visible))
+        self.rail.get_parent().set_child_packing(self.rail,bool(self.compact and visible),True,0,Gtk.PackType.START)
         self.rail.set_visible(visible)
         self.small.set_visible(not visible)
         self.body.set_visible(not (self.compact and visible))
     def key(self,_,e):
+        if e.state&Gdk.ModifierType.CONTROL_MASK and e.keyval==Gdk.KEY_w:
+            self.window.close()
+            return True
         if e.keyval==Gdk.KEY_Escape:
             if self.search.get_text():self.search.set_text('')
             elif self.compact and self.rail.get_visible():self.show_rail()
@@ -362,7 +369,7 @@ class Settings(Gtk.Application):
             p.set_margin_start(17);p.set_margin_end(17);p.set_margin_bottom(15)
             p.set_fraction(min(1,used/max(1,total)))
         self.tool('Browse files','FolderOpen','aether-files')
-        self.tool('Running processes','Gauge','xfce4-taskmanager')
+        self.tool('Running processes','Gauge','aether-activity')
         self.tool('Advanced system settings','SlidersHorizontal','xfce4-settings-manager')
     def usage(self):
         disk=psutil.disk_usage('/')
@@ -461,8 +468,11 @@ class Settings(Gtk.Application):
         self.choose('Turn off display on AC',[(f'{i} min' if i else 'Never',i) for i in (0,5,10,15,20,30,45,60)],channel(ch).get_uint(key,15),lambda v:setval(key,v,ch,'uint'))
         self.tool('Power manager','Zap','xfce4-power-manager-settings','Sleep, battery thresholds and button behavior')
         self.card('Session')
-        self.tool('Sign out, restart or shut down','Power','xfce4-session-logout')
+        self.tool('Sign out, restart or shut down','Power','aether-power')
     def page_privacy(self):
+        if HARDENED:
+            import security
+            return security.render(self)
         self.card('Activity')
         self.switch('Remember recently opened files','xsettings','/Gtk/RecentFilesEnabled',True)
         self.switch('Save notification history','xfce4-notifyd','/notification-log')
@@ -526,24 +536,26 @@ class Settings(Gtk.Application):
         put(controls,click('Save',apply,'action'))
         self.row('Display name',controls,'Shown in Aether Settings')
         self.row('Username',os.getenv('USER','aether'),symbol='UserRound')
-        self.row('Session','Live · temporary' if LIVE else 'Local disk',symbol='HardDrive')
+        self.row('Session','Cloud' if CLOUD else 'Live · temporary' if LIVE else 'Local disk',symbol='HardDrive')
         self.card('Sign-in')
-        if LIVE:
+        if CLOUD:
+            self.row('Browser sign-in',info='Use the browser help menu to sign out. Change the owner password in Railway.',symbol='KeyRound')
+        elif LIVE and not HARDENED:
             self.row('Automatic sign-in',info='The live desktop resets at restart. Use the virtual disk edition to set a password and keep files.',symbol='Info')
         else:
             self.tool('Change password','KeyRound',['xfce4-terminal','-x','passwd'])
             self.tool('Lock screen settings','Lock','xfce4-screensaver-preferences')
             self.tool('Lock now','Shield','xflock4')
-        self.tool('Session options','Power','xfce4-session-logout')
+        self.tool('Session options','Power','aether-power')
     def page_about(self):
         self.card()
-        self.row('Aether OS','0.4 · Solstice',symbol='Info')
+        self.row('Aether OS','0.5 · Cloud' if CLOUD else '0.5 · Secure Preview' if HARDENED else '0.4 · Solstice',symbol='Info')
         self.row('Kernel',platform.release(),symbol='Monitor')
         self.row('Processor',f'{platform.machine()} · {os.cpu_count()} logical cores',symbol='Gauge')
         self.row('Memory',size_text(psutil.virtual_memory().total),symbol='HardDrive')
         self.tool('System information','Laptop','xfce4-about')
         self.card('Software updates')
-        self.row('Preview channel',info='Upgrade Aether by downloading a new image. Back up your files before replacing a virtual disk.',symbol='RefreshCw')
+        self.row('Preview channel',info='Updates are deployed from GitHub via Railway.' if CLOUD else 'Upgrade Aether by downloading a new image. Back up your files before replacing a virtual disk.',symbol='RefreshCw')
         self.tool('Installed package versions','PackageOpen',['mousepad','/usr/local/share/aether/installed.tsv'])
         self.tool('Desktop guide','FileText',['mousepad','/usr/local/share/aether/Guide.txt'])
 

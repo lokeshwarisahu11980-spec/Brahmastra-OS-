@@ -74,8 +74,8 @@ class MenuBar:
         title='Desktop'
         if self.active:
             app=(win.get_class_group_name() or '').lower()
-            title={'aether-files':'Files','thunar':'Files','mousepad':'Editor','ristretto':'Photos','xfce4-terminal':'Terminal','aether-store':'App Store','aether-settings':'Settings','firefox':'Firefox','firefox-esr':'Firefox','gnome-calculator':'Calculator'}.get(app,win.get_application().get_name() if win.get_application() else win.get_name())
-            if win.get_name()=='Settings':title='Settings'
+            title={'aether-files':'Files','thunar':'Files','mousepad':'Editor','ristretto':'Photos','xfce4-terminal':'Terminal','aether-store':'App Store','aether-settings':'Settings','firefox':'Firefox','firefox-esr':'Firefox','aether-activity':'Task Manager','aether-power':'Power options','gnome-calculator':'Calculator','org.gnome.calculator':'Calculator'}.get(app,win.get_application().get_name() if win.get_application() else win.get_name())
+            if not title or win.get_name() in ('Settings','Task Manager','Calculator','App Store'):title=win.get_name()
         self.title.set_text(title)
     def menu(self,b,rows):
         m=Gtk.Menu()
@@ -94,7 +94,7 @@ class MenuBar:
         m.popup_at_widget(b,Gdk.Gravity.SOUTH_WEST,Gdk.Gravity.NORTH_WEST,Gtk.get_current_event())
         appear(m)
     def system(self,b):
-        self.menu(b,[('About Aether',lambda:launch('xfce4-about')),('System Settings…',self.shell.open_settings),('App Store…',lambda:launch('aether-store')),None,('Task View',self.shell.tasks),('Activity Monitor',lambda:launch('xfce4-taskmanager')),None,('Sign Out or Shut Down…',lambda:launch('xfce4-session-logout'))])
+        self.menu(b,[('About Aether',lambda:launch('xfce4-about')),('System Settings…',self.shell.open_settings),('App Store…',lambda:launch('aether-store')),None,('Task View',self.shell.tasks),('Task Manager',lambda:launch('aether-activity')),None,('Sign Out or Shut Down…',lambda:launch('aether-power'))])
     def application(self,b):
         w=self.active
         rows=[('System Settings…',self.shell.open_settings),('Applications',self.shell.home)]
@@ -106,7 +106,7 @@ class MenuBar:
     def view(self,b):
         self.menu(b,[('Show Desktop',self.shell.reveal),('Task View',self.shell.tasks),None,('Display Settings…',lambda:launch('xfce4-display-settings')),('Appearance…',self.shell.open_settings)])
     def go(self,b):
-        self.menu(b,[(n,lambda p=p:launch(['thunar' if p=='trash:///' else 'aether-files',p])) for n,p in [('Home',str(Path.home()))]+[(i,str(Path.home()/i)) for i in ['Documents','Downloads','Pictures','Music','Videos']]+[('Trash','trash:///')]])
+        self.menu(b,[(n,lambda p=p:launch(['aether-files',p])) for n,p in [('Home',str(Path.home()))]+[(i,str(Path.home()/i)) for i in ['Documents','Downloads','Pictures','Music','Videos']]+[('Trash','trash:///')]])
     def windows(self,b):
         w=self.active;s=self.shell
         rows=[('Task View',s.tasks)]

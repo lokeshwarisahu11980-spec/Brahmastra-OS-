@@ -7,30 +7,39 @@ label,entry,button {color:@text;}
 label:disabled {color:@muted;}
 button,entry {border:none; padding:0; min-height:0; min-width:0; box-shadow:none; background:transparent; border-radius:9px; outline-color:@tone; outline-offset:-2px;}
 button:hover {background-color:@hover;}
+button:focus {outline:2px solid @tone;outline-offset:-2px;}
+button.traffic:focus {outline-offset:0;}
+button.nav.selected:focus {outline-color:alpha(white,.92);outline-offset:-4px;}
+dialog button, messagedialog button {padding:8px 14px;background-color:@pill;}
+dialog button:hover, messagedialog button:hover {background-color:@hover;}
+dialog button.default, messagedialog button.default {background-color:@strong;}
+dialog button.default label, messagedialog button.default label {color:white;}
 button:active {background-color:alpha(@tone,.13);}
 button:disabled {opacity:.47;}
 entry {padding:7px 11px; border-radius:10px; background:@card; border:1px solid @edge; caret-color:@tone;}
-entry:focus {border-color:@tone;}
+entry:focus {border-color:@tone;box-shadow:0 0 0 2px alpha(@tone,.15);}
 entry image {color:@muted; margin-right:5px;}
 entry selection {background:@tone; color:white;}
 entry.search {background-color:alpha(@card,.75); font-size:13px;}
 scrolledwindow,viewport {background:transparent; border:0;}
 separator {background-color:@edge; min-height:1px; min-width:1px;}
-button.traffic {min-width:14px; min-height:14px; border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);}
+button.traffic {min-width:16px;min-height:16px;border:4px solid transparent;background-clip:padding-box;border-radius:50%;}
+button.traffic label {font-weight:700;font-size:13px;color:transparent;}
+.traffic-group:hover button label, button.traffic:focus label {color:#392135;}
+button.traffic:hover {box-shadow:inset 0 0 0 2px alpha(black,.16);}
 button.red {background-color:#fc615d;}
 button.yellow {background-color:#ffbd44;}
 button.green {background-color:#28c943;}
-button.traffic:hover {box-shadow:inset 0 0 0 4px alpha(black,.19);}
 .rail {background:linear-gradient(to bottom right,@side,@side2);border-radius:18px 0 0 18px; border-right:1px solid @edge;}
 .maximized .rail {border-radius:0;}
 .app-title {font-size:16px; font-weight:600;letter-spacing:-.4px;}
-.heading {font-size:24px; font-weight:700;letter-spacing:-.9px;}
+.heading {font-size:23px; font-weight:700;letter-spacing:-.65px;}
 .sub {font-size:12px;color:@muted;}
 .note {font-size:13px;color:@muted;}
 .group {font-size:15px;font-weight:600;letter-spacing:-.25px;}
-.nav {padding:4px 9px;min-height:24px;}
+.nav {padding:6px 10px;min-height:24px;border-radius:11px;}
 .nav label {font-weight:500;font-size:13px;}
-.nav.selected {background-color:@tone;}
+.nav.selected {background-color:@strong; box-shadow:0 2px 5px alpha(@tone,.16);}
 .nav.selected label {color:white; font-weight:600;}
 .badge {padding:4px;border-radius:7px;box-shadow:inset 0 1px alpha(white,.22);}
 .avatar {border-radius:50%; background:linear-gradient(145deg,#8eabff,#7c54cb);padding:8px;}
@@ -41,7 +50,7 @@ button.traffic:hover {box-shadow:inset 0 0 0 4px alpha(black,.19);}
 .action:hover {background-color:@hover;}
 .action label {font-size:13px;font-weight:500;}
 .round {min-width:31px;min-height:31px;border-radius:50%;}
-.card {background-color:@card; border:1px solid @edge; border-radius:14px;}
+.card {background-color:@card; border:1px solid @edge; border-radius:15px; box-shadow:0 2px 4px alpha(#1e3765,.035);}
 .row {padding:10px 16px; min-height:30px;}
 .jump {padding:0; border-radius:12px;}
 .segment {padding:3px;background-color:@pill;border-radius:10px;}
@@ -62,7 +71,7 @@ button.traffic:hover {box-shadow:inset 0 0 0 4px alpha(black,.19);}
 .glass {background:rgba(255,255,255,.91);padding:7px 13px;border-radius:18px;}
 .glass:hover {background:white;}
 .glass label {color:#192239;font-weight:500;font-size:12px;}
-.accent {color:@tone; font-weight:500;}
+.accent {color:@ink; font-weight:500;}
 .large {font-size:19px;font-weight:600;letter-spacing:-.6px;}
 .small {font-size:12px;}
 .title-icon {padding:7px;}
@@ -95,17 +104,78 @@ window.float,window.float decoration {background:transparent; box-shadow:none; b
 .barbtn:hover,.barbtn:active {background:rgba(255,255,255,.19);}
 menu.sheet {padding:5px;border:1px solid @edge;border-radius:12px;}
 menu.sheet menuitem {padding:6px 14px;border-radius:7px;min-width:172px;}
-menu.sheet menuitem:hover {background:@tone;}
+menu.sheet menuitem:hover {background:@strong;}
 menu.sheet menuitem:hover label {color:white;}
 menu.sheet separator {margin:4px 8px;}
-button, menuitem, .dot, .switch, entry {transition:background-color 145ms ease-out, box-shadow 160ms ease-out, opacity 140ms ease-out;}
+button, menuitem, .dot, .switch, entry {transition:background-color 110ms ease-out, box-shadow 120ms ease-out, opacity 110ms ease-out;}
 .dockitem {padding:5px 4px 1px;transition:padding 155ms cubic-bezier(.25,.85,.34,1),background-color 155ms ease-out;}
 .dockitem:hover {padding:0 4px 6px;}
 .dockitem:active {padding:6px 4px 0;}
-.storehero {background:linear-gradient(115deg,#2149c8,#754bd7 64%,#cb73ac);border-radius:15px;}
+.storehero {padding:19px;background:linear-gradient(115deg,#2149c8,#754bd7 64%,#cb73ac);border-radius:15px;}
 .storehero label {color:white;}
 .storehero .kicker {font-size:11px;letter-spacing:1.7px;font-weight:700;color:#d4e6ff;}
 button.getapp {background-color:alpha(@tone,.14);border-radius:18px;min-width:62px;}
-button.getapp label {color:@tone;font-weight:700;}
-button.getapp:hover {background-color:@tone;}
+button.getapp label {color:@ink;font-weight:700;}
+button.getapp:hover {background-color:@strong;}
 button.getapp:hover label {color:white;}
+.launcher {background:linear-gradient(150deg,@base,@side2);border-radius:18px;}
+.launcher-search {min-height:36px;font-size:15px;border-radius:13px;background:@card;}
+.tile {padding:14px 8px;border:1px solid transparent;border-radius:16px;}
+.tile:hover {background:alpha(@card,.76);border-color:@edge;box-shadow:0 3px 12px alpha(black,.08);}
+.tile:active {background:alpha(@tone,.14);}
+.tile label {font-size:13px;font-weight:500;}
+.power-window {background:linear-gradient(145deg,@base,@side2);border-radius:18px;}
+.power-action {background:@card;border:1px solid @edge;border-radius:16px;}
+.power-action:hover {background:@hover;border-color:alpha(@tone,.45);}
+.power-action-content {padding:15px;}
+.power-action .badge {padding:8px;}
+.stat {background:@card;border:1px solid @edge;border-radius:12px;padding:11px;color:@ink;font-weight:600;}
+treeview.view {background:@card;color:@text;-GtkTreeView-vertical-separator:10;-GtkTreeView-horizontal-separator:16;}
+treeview.view:selected {background:alpha(@tone,.20);color:@text;}
+treeview.view header button {background:@pill;padding:9px;border-radius:0;}
+treeview.view header button:hover {background:@hover;}
+treeview.view header button label {font-size:13px;font-weight:600;}
+
+/* Files */
+.files-main {background:linear-gradient(to bottom,alpha(@card,.7),alpha(@base,.3) 35%);border-radius:0 18px 18px 0;}
+.file-tool {min-height:30px; min-width:31px; transition:background-color 120ms ease;}
+.file-tool:disabled {opacity:.32;}
+.file-tool.active {background:@card;box-shadow:0 1px 4px alpha(#161f42,.15);}
+.segment {background:alpha(@pill,.8);border-radius:10px;padding:2px;}
+.file-tab {border-radius:10px; padding:0 4px;}
+.file-tab.current {background:@card;box-shadow:0 1px 4px alpha(#172858,.12);}
+.file-tab button.action {background:transparent;}
+.file-tab button {padding:0 6px; min-height:26px;min-width:20px;}
+.file-tab label,.crumb label,.file-name {font-size:13px;font-weight:500;}
+.crumbs {border-radius:10px;background:alpha(@card,.9);padding:2px 6px;box-shadow:inset 0 0 0 1px @edge;}
+.crumbs entry {padding:4px;}
+.crumb {padding:4px 7px;}
+.crumb label {color:@ink;}
+.file-link {padding:8px 11px;border-radius:10px;transition:background-color 120ms ease;}
+.file-link.current {background:alpha(@tone,.16);}
+.file-link.current label {font-weight:600;color:@ink;}
+.file-caption {font-weight:600;font-size:12px;color:@muted;margin:14px 0 4px 11px;}
+.file-heading {font-size:17px;font-weight:600;letter-spacing:-.35px;}
+.file-home flowboxchild {padding:0;}
+.file-tile {padding:6px 4px 10px;border-radius:14px;}
+.file-tile:hover {background:alpha(@card,.95);box-shadow:0 2px 7px alpha(#142855,.1);}
+.file-empty {padding:12px;}
+.drive-card,.file-empty {background:linear-gradient(120deg,alpha(@card,.94),mix(@card,@side,.38));border-radius:15px;box-shadow:0 2px 7px alpha(#142855,.07);}
+.drive-card:hover {background:@side;}
+.drive progressbar trough,.drive progressbar progress {min-height:7px;border:0;border-radius:8px;background:@pill;}
+.drive progressbar progress {background:linear-gradient(to right,@tone,#9084fc);}
+.file-status {padding:7px 18px;}
+.inspect {background:alpha(@card,.64);border-radius:14px;margin-right:10px;}
+.files-menu {padding:6px;border-radius:13px;background:alpha(@card,.98);}
+.files-menu menuitem {padding:7px 12px;border-radius:7px;}
+.files-menu menuitem:hover {background:@hover;}
+.file-view {background:alpha(@card,.6);color:@text;border-radius:12px;}
+iconview.file-view.cell {border-radius:9px;}
+.file-view.cell:hover {background-color:@hover;}
+.file-view.cell:selected {background-color:mix(@tone,@base,.75);color:@text;}
+.file-view header button {background:@pill;padding:7px;}
+.file-view header label {font-size:12px;color:@muted;}
+.file-view rubberband {background-color:alpha(@tone,.15);border:1px solid @tone;}
+.file-panes > separator {background:transparent;min-width:4px;border:0;box-shadow:none;}
+.file-panes > separator:hover {background:alpha(@tone,.3);}
+.file-link:drop(active),.file-view:drop(active) {box-shadow:inset 0 0 0 2px @tone;}

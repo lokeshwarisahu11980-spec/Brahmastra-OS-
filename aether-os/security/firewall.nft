@@ -1,0 +1,18 @@
+flush ruleset
+table inet aether {
+ chain input {
+  type filter hook input priority filter; policy drop;
+  iifname "lo" accept
+  ct state invalid drop
+  ct state established,related accept
+  udp sport 67 udp dport 68 accept
+  ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+  icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
+  icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
+  # profile:public
+  counter drop
+ }
+ chain forward {
+  type filter hook forward priority filter; policy drop;
+ }
+}

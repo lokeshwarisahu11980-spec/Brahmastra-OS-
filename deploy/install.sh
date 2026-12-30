@@ -17,6 +17,7 @@ chmod 600 /etc/doas.d/doas.conf
 mkdir -p /etc/aether-defaults
 cp -a /home/aether/. /etc/aether-defaults/
 chown -R aether:aether /home/aether
+apk info -v | sort > /usr/local/share/aether/installed.tsv
 dbus-uuidgen --ensure=/etc/machine-id
 command -v Xvnc
 command -v xfwm4

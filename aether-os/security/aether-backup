@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+printf '\033[1;36m   A E T H E R\033[0m    /    Backup & recovery\n\n'
+echo 'Use a separate, mounted backup drive. Keep the repository password offline.'
+read -rp 'Mounted drive path: ' mount
+[[ "$mount" == /* ]] || exit 1
+mount=$(realpath "$mount")
+[[ "$mount" != / && "$mount" != "$HOME"* && -d "$mount" && -w "$mount" ]] && mountpoint -q "$mount" || exit 1
+repo="$mount/Aether-backup"
+[[ ! -L "$repo" ]] || exit 1
+case "${1:-}" in
+ save)
+  if [[ ! -d "$repo" ]]; then restic -r "$repo" init; fi
+  restic -r "$repo" backup --one-file-system --exclude "$HOME/.cache" "$HOME"
+  restic -r "$repo" check ;;
+ verify) restic -r "$repo" check --read-data ;;
+ restore)
+  dest=$(mktemp -d "$HOME/Restored.XXXXXXXX")
+  restic -r "$repo" restore latest --host "$(hostname)" --target "$dest" --verify
+  echo "Restored separately in $dest" ;;
+ *) exit 2 ;;
+esac

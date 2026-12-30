@@ -13,7 +13,8 @@ PINS=[
  ('Firefox','firefox','firefox-esr','firefox'),
  ('Editor','appSquarePen','mousepad','mousepad'),
  ('Photos','appImage','ristretto','ristretto'),
- ('Calculator','appCalculator','gnome-calculator','calculator'),
+ ('Calculator','appCalculator','aether-calculator','calculator'),
+ ('Task Manager','appActivity','aether-activity','aether-activity'),
  ('Terminal','appTerminal','xfce4-terminal','terminal'),
  ('App Store','appStore','aether-store','aether-store'),
  ('Settings','appSettings','aether-settings','aether-settings'),
@@ -225,9 +226,9 @@ class Shell(Gtk.Application):
         self.current=self.signature()
         for w in self.area.get_children():w.destroy()
         bar=put(self.area,box(False,14))
-        put(bar,drag(self.task,label('Task view','heading')),True)
+        put(bar,traffic(self.task,self.task.hide))
+        put(bar,drag(self.task,label('Task view','heading',ell=True)),True)
         put(bar,click('Show desktop',self.reveal,'action'))
-        put(bar,click(glyph('X'),self.task.hide,'round','Close task view'))
         row=put(self.area,box(False,9))
         ws=self.screen.get_active_workspace()
         n=self.screen.get_workspace_count()

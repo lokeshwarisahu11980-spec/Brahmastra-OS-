@@ -336,6 +336,10 @@ function openApp(a) {
     let offset = (document.querySelectorAll("article").length % 5) * 20;
     w.style.left = Math.max(0, (innerWidth - 620) / 2 + offset) + "px";
     w.style.top = Math.max(42, (innerHeight - 430) / 2 + offset - 42) + "px";
+    if (a === "Calculator") {
+      w.style.left = Math.max(0, (innerWidth - 382) / 2) + "px";
+      w.style.top = Math.max(40, (innerHeight - 522) / 2 - 26) + "px";
+    }
     if (a === "Settings") {
       w.style.left = Math.max(0, (innerWidth - 944) / 2) + "px";
       w.style.top = Math.max(40, (innerHeight - 674) / 2 - 25) + "px";
@@ -512,10 +516,16 @@ function paint(a) {
       break;
     case "Calculator":
       box.innerHTML =
-        "<output>" +
+        '<output aria-label="Result" aria-live="polite">' +
         esc(calc || "0") +
         '</output><div class="keys">' +
-        [..."C±%÷789×456−123+0.⌫="].map((k) => btn("key:" + k, k)).join("") +
+        [..."C±%÷789×456−123+0.⌫="].map((k) =>
+          btn("key:" + k, k, {
+            C: "Clear", "±": "Change sign", "%": "Percent", "÷": "Divide",
+            "×": "Multiply", "−": "Subtract", "+": "Add", "⌫": "Backspace",
+            "=": "Equals", ".": "Decimal point",
+          }[k] || k),
+        ).join("") +
         "</div>";
       break;
     case "Help":
@@ -623,27 +633,46 @@ function results(q) {
   $("#popup .found").innerHTML = panels ? "<h3>Settings</h3>" + panels : "";
 }
 function calculate(k) {
-  let n = Number(calc || 0);
-  if (/[0-9.]/.test(k)) {
-    if (fresh) calc = "";
-    fresh = false;
-    if (k != "." || !calc.includes(".")) calc += k;
-  } else if (k == "C") {
+  if (calc === "Error") {
     calc = "";
     op = null;
-  } else if (k == "⌫") calc = calc.slice(0, -1);
-  else if (k == "±") calc = String(-n);
-  else if (k == "%") calc = String(n / 100);
-  else {
+    fresh = false;
+  }
+  let n = Number(calc || 0);
+  if (/^[0-9.]$/.test(k)) {
+    if (fresh) calc = "";
+    fresh = false;
+    if (k === ".") {
+      if (!calc.includes(".")) calc = (calc || "0") + ".";
+    } else if (calc.length < 16) {
+      calc = (calc === "0" ? "" : calc) + k;
+    }
+  } else if (k === "C") {
+    calc = "";
+    op = null;
+    fresh = false;
+  } else if (k === "⌫") {
+    calc = fresh || /e/i.test(calc) ? "" : calc.slice(0, -1);
+    if (calc === "-") calc = "";
+    fresh = false;
+  } else if (k === "±" || k === "%") {
+    if (k === "±") calc = String(-n);
+    else calc = String(+(n / 100).toPrecision(12));
+    fresh = false;
+  } else {
     if (op && !fresh) {
       n = { "+": lhs + n, "−": lhs - n, "×": lhs * n, "÷": lhs / n }[op];
       calc = Number.isFinite(n) ? String(+n.toPrecision(12)) : "Error";
     }
     lhs = n;
-    op = k == "=" ? null : k;
+    op = k === "=" || !Number.isFinite(n) ? null : k;
     fresh = true;
   }
-  $("#Calculator output").textContent = calc || "0";
+  const output = $("#Calculator output");
+  if (output) {
+    output.textContent = calc || "0";
+    output.scrollLeft = output.scrollWidth;
+  }
 }
 function action(a, b) {
   let [cmd, k] = a.split(":"),
@@ -922,11 +951,12 @@ document.onkeydown = (e) => {
   if (
     active?.id == "Calculator" &&
     popup.hidden &&
-    /^[0-9.+*/%-]$|^Enter$|^Backspace$/.test(e.key)
+    !e.ctrlKey && !e.metaKey && !e.altKey &&
+    /^[0-9.=+*/%-]$|^(Enter|Backspace|Escape|Delete)$/.test(e.key)
   ) {
     e.preventDefault();
     calculate(
-      { "*": "×", "/": "÷", "-": "−", Enter: "=", Backspace: "⌫" }[e.key] ||
+      { "*": "×", "/": "÷", "-": "−", Enter: "=", Backspace: "⌫", Escape: "C", Delete: "C" }[e.key] ||
         e.key,
     );
   }

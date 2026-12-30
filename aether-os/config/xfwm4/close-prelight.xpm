@@ -1,0 +1,36 @@
+/* XPM */
+static char *close_prelight[] = {
+/* columns rows colors chars-per-pixel */
+"22 26 4 1 ",
+"  c None",
+". c #492E32",
+"X c #FF615C",
+"o c white",
+/* pixels */
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"         oooo         ",
+"       ooXXXXoo       ",
+"      oXXXXXXXXo      ",
+"     oXXXXXXX.XXo     ",
+"     oXXX.XX...Xo     ",
+"    oXXX......XXXo    ",
+"    oXXXX....XXXXo    ",
+"    oXXXX....XXXXo    ",
+"    oXXX......XXXo    ",
+"     oXXX.XX...Xo     ",
+"     oXXXXXXX.XXo     ",
+"      oXXXXXXXXo      ",
+"       ooXXXXoo       ",
+"         oooo         ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      ",
+"                      "
+};

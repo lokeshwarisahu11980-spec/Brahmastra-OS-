@@ -14,6 +14,7 @@ export async function request(action, id, body) {
       cache: "no-store",
       redirect: "error",
     });
+    if (r.status === 401) location.replace("/login");
     if (!r.ok)
       throw new Error("Console " + action + " failed (" + r.status + ")");
     if (action === "read") return r.arrayBuffer();
