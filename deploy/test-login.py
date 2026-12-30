@@ -21,6 +21,8 @@ async def test():
         headers = {'Origin':'https://test.invalid'}
         data = dict(username='aether',password=password)
         assert (await c.post('/login',data=data)).status == 403
+        assert (await c.post("/login",headers={"Origin":"null"},data=data)).status == 403
+        assert (await c.post("/login",headers={"Origin":"https://other.invalid"},data=data)).status == 403
         assert (await c.post('/login',headers=headers,data=dict(data,password='wrong'))).status == 401
         login = await c.post('/login',headers=headers,data=data,allow_redirects=False)
         assert login.status == 303
