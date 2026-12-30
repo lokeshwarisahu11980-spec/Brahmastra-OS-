@@ -55,6 +55,9 @@ def identity(password, host):
         signin = request.path == "/login"
         if request.path in ("/login", "/logout"):
             if request.method == "GET" and signin:
+                if request.query.get("switch"):
+                    return web.Response(text=FORM.replace('value="aether"', '').replace(
+                        "{{error}}", "This desktop accepts only its configured owner."), content_type="text/html")
                 return page()
             if request.content_length and request.content_length > 16384:
                 raise web.HTTPRequestEntityTooLarge(max_size=16384, actual_size=request.content_length)
@@ -62,7 +65,7 @@ def identity(password, host):
                 raise web.HTTPForbidden()
             if not signin:
                 sessions.pop(token, None)
-                response = web.HTTPSeeOther("/login")
+                response = web.HTTPSeeOther("/login?switch=1" if request.query.get("switch") else "/login")
                 response.set_cookie(COOKIE, "", max_age=0, secure=True, httponly=True, samesite="Strict")
                 raise response
         authorized = token in sessions
@@ -108,7 +111,8 @@ def identity(password, host):
             raise web.HTTPUnauthorized()
         if request.path == "/":
             raise web.HTTPFound("/live/")
-        if token in sessions and request.path == "/live/console/socket":
+        if token in sessions:
             request["session_active"] = lambda: sessions.get(token, 0) > time.monotonic()
         return await handler(request)
+    authenticate.revoke_all = sessions.clear
     return authenticate

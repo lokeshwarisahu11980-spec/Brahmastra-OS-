@@ -16,6 +16,7 @@ check_window() {
     echo "Window missing: $target" >&2
     exit 1
 }
+check_window 'Power options' aether-power
 check_window 'Settings"' aether-settings
 check_window 'App Store"' aether-store
 check_window 'Files"' aether-files

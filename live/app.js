@@ -273,6 +273,7 @@ async function connect(restart = false) {
     const { uptime, native, hosted } = await request(restart ? "restart" : "boot");
     by("signout").hidden = !hosted;
     if (run !== generation) return;
+    if (hosted) watchPower();
     const socket = new URL("console/socket", location.href);
     socket.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const r = new RFB(target, polling ? new HTTPChannel() : socket.href, {
@@ -548,12 +549,69 @@ by("info").onclick = () => {
   by("help").showModal();
 };
 by("close").onclick = by("return").onclick = () => by("help").close();
-by("restart").onclick = () => confirmRestart(true);
+const powerLabels = { reboot: "Restart", halt: "Shut down", logout: "Sign out", switch: "Switch user" };
+let chosen, listening, hostedViewer = false;
+function confirmPower(action) {
+  if (!Object.hasOwn(powerLabels, action)) return;
+  chosen = action;
+  toggleKeys(false);
+  by("confirm").querySelector("h2").textContent = powerLabels[action] + "?";
+  by("confirm").querySelector("p").textContent =
+    action === "switch" ? "This ends your browser session. Only the configured owner can sign in to this private desktop." :
+    action === "logout" ? "This browser will sign out. Your apps stay open on the private desktop." :
+    "Save your work first. Open apps will close across devices and unsaved changes may be lost.";
+  by("reset").textContent = powerLabels[action];
+  confirmRestart(true);
+  if (!by("help").open) by("help").showModal();
+  by("cancel").focus();
+}
+async function watchPower() {
+  hostedViewer = true;
+  if (listening || document.hidden) return;
+  const controller = listening = new AbortController();
+  try {
+    while (!controller.signal.aborted) {
+      const { action } = await request("actions", null, null, controller);
+      if (action && !document.hidden) confirmPower(action);
+    }
+  } catch {
+    if (listening === controller) {
+      listening = null;
+      setTimeout(watchPower, 1800);
+    }
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    listening?.abort();
+    listening = null;
+  } else if (hostedViewer) watchPower();
+});
+for (const action of Object.keys(powerLabels))
+  by(action === "reboot" ? "restart" : action).onclick = () => confirmPower(action);
 by("cancel").onclick = () => confirmRestart(false);
-by("reset").onclick = () => {
+by("reset").onclick = async () => {
   by("help").close();
   attempts = 0;
-  connect(true);
+  if (chosen === "reboot") return connect(true);
+  generation++;
+  clearConnection();
+  listening?.abort();
+  listening = null;
+  hostedViewer = false;
+  if (chosen === "halt") {
+    status("Shutting down", "Closing desktop applications…");
+    try {
+      await request("shutdown");
+      location.replace("/login");
+    } catch {
+      status("Shutdown unconfirmed", "Reconnect to check your desktop.", true);
+    }
+  } else {
+    status("Signing out", "Returning to sign-in…");
+    by("signout").action = chosen === "switch" ? "/logout?switch=1" : "/logout";
+    by("signout").requestSubmit();
+  }
 };
 by("help").onclose = () => refocus();
 connect();

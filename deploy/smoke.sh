@@ -20,7 +20,7 @@ curl -fsS -u "aether:$AETHER_PASSWORD" -H 'Origin: https://localhost' -H 'X-Aeth
 
 python3 deploy/check-console.py
 for attempt in {1..90}; do
-    if test -e /run/aether/apps-tested; then exit 0; fi
+    if test -e /run/aether/apps-tested; then python3 deploy/check-power.py; exit 0; fi
     sleep 1
 done
 exit 1

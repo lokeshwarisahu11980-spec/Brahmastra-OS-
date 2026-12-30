@@ -1,10 +1,9 @@
 // Plain HTTPS works on networks that do not allow a WebSocket upgrade.
 // noVNC accepts a WebSocket-like byte stream. Writes must stay in order.
-export async function request(action, id, body) {
+export async function request(action, id, body, abort = new AbortController()) {
   const headers = { "X-Aether": "console" };
   if (id) headers["X-Session"] = id;
-  const abort = new AbortController();
-  const deadline = setTimeout(() => abort.abort(), 16000);
+  const deadline = setTimeout(() => abort.abort(), ["boot", "restart"].includes(action) ? 80000 : 16000);
   try {
     const r = await fetch("console/" + action, {
       method: "POST",

@@ -10,6 +10,7 @@ import time
 
 from aiohttp import web
 import server
+from power_bridge import PowerBridge
 
 LOG = logging.getLogger("aether")
 RUN = Path("/run/aether")
@@ -32,6 +33,8 @@ os.chmod("/tmp/.X11-unix", 0o1777)
 
 
 class Desktop(server.Machine):
+    off = False
+
     async def ready(self):
         if not self.active or not SOCKET.is_socket():
             return False
@@ -93,6 +96,7 @@ class Desktop(server.Machine):
 
     async def boot(self, restart=False):
         async with self.lock:
+            self.off = False
             if self.active and not restart:
                 return
             await self.stop()
@@ -125,7 +129,33 @@ server.guest = desktop
 authenticate = identity(PASSWORD, server.HOST)
 del PASSWORD
 
+bridge = PowerBridge()
+
+
+async def power(request):
+    if desktop.lock.locked():
+        raise web.HTTPConflict(text="Desktop already changing state")
+    if request.match_info["op"] != "shutdown":
+        return await server.start(request)
+    if not request.get("session_active"):
+        raise web.HTTPForbidden()
+    async with desktop.lock:
+        for key in list(server.channels):
+            server.close(key)
+        await desktop.stop()
+        desktop.off = True
+        authenticate.revoke_all()
+        LOG.info("Owner desktop stopped")
+    response = web.Response(status=204)
+    from identity import COOKIE
+    response.set_cookie(COOKIE, "", max_age=0, secure=True, httponly=True, samesite="Strict")
+    return response
+
+
 async def health(request):
+    if desktop.off:
+        return web.json_response({"desktop":"off","version":"0.5-cloud",
+            "revision":os.getenv("RAILWAY_GIT_COMMIT_SHA","")[:40]}, headers={"Cache-Control":"no-store"})
     ok = await desktop.ready()
     return web.json_response({"desktop": "ready" if ok else "unavailable", "version": "0.5-cloud", "revision": os.getenv("RAILWAY_GIT_COMMIT_SHA", "")[:40]},
                              status=200 if ok else 503, headers={"Cache-Control": "no-store"})
@@ -138,9 +168,9 @@ async def monitor(app):
         failures = 0
         while True:
             await asyncio.sleep(15)
-            if desktop.lock.locked():
+            if desktop.lock.locked() or desktop.off:
                 continue
-            if await desktop.ready():
+            if await desktop.ready() or desktop.off or desktop.lock.locked():
                 failures = 0
                 continue
             failures += 1
@@ -164,10 +194,11 @@ async def monitor(app):
 logging.basicConfig(level=logging.INFO)
 app = web.Application(middlewares=[authenticate, server.access], client_max_size=1024*1024)
 app.on_response_prepare.append(secure_headers)
-app.cleanup_ctx.extend([server.lifecycle, monitor])
+app.cleanup_ctx.extend([server.lifecycle, bridge.lifecycle, monitor])
 app.router.add_get("/healthz", health)
 app.add_routes([
-    web.post('/live/console/{op:boot|restart}', server.start),
+    web.post('/live/console/{op:boot|restart|shutdown}', power),
+    web.post('/live/console/actions', bridge.listen),
     web.get('/live/console/socket', server.websocket, allow_head=False),
     web.post('/live/console/open', server.open_http),
     web.post('/live/console/{op:read|write|close}', server.transport),

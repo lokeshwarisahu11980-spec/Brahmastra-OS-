@@ -632,3 +632,5 @@ p {
 @media (max-width: 1110px) and (orientation: landscape) {
   nav button { padding-inline: 8px; }
 }
+.actions { flex-wrap: wrap; }
+#signout:not([hidden]) { display:flex; flex-wrap:wrap; gap:9px; }
