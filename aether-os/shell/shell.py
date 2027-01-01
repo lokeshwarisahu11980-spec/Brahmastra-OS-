@@ -97,18 +97,11 @@ class Shell(Gtk.Application):
             action.connect('activate',lambda a,p,f=callback:f())
             self.add_action(action)
         channel(CFG).connect('property-changed',self.preference)
-        channel('xsettings').connect('property-changed',self.motion_preference)
-        self.motion_preference(None,'/Gtk/EnableAnimations',None)
         self.draw_dock()
         d.show_all()
         self.place(d,d.get_allocation())
         self.menubar=MenuBar(self,reserve)
         appear(d)
-    def motion_preference(self,chan,key,val):
-        if key == '/Gtk/EnableAnimations':
-            enabled=Gtk.Settings.get_default().get_property('gtk-enable-animations')
-            css_class(self.bar,'reduced-motion',not enabled or not get('/Gtk/EnableAnimations',True,'xsettings'))
-
     def preference(self,chan,key,val):
         if key in ('/accent','/dark'):
             skin(self.provider)
@@ -119,7 +112,7 @@ class Shell(Gtk.Application):
         geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
         widget.move(geo.x+(geo.width-allocation.width)//2,geo.y+geo.height-allocation.height-10)
         height=allocation.height+19
-        if widget.get_window() and height!=self.reserved and allocation.height>1:
+        if widget.get_window() and height!=self.reserved and height>45:
             self.reserved=height
             reserve(widget,height)
     def queue(self,*args):
@@ -140,7 +133,7 @@ class Shell(Gtk.Application):
         for item in self.bar.get_children():item.destroy()
         css_class(self.bar,'solid',not get('/translucent',True))
         desk=Gdk.Display.get_default().get_monitor(0).get_geometry()
-        size=min(get('/dock-size',44),max(14,(desk.width-72)//(len(PINS)+3)-12))
+        size=min(get('/dock-size',44),max(26,desk.width//13-14))
         def add(img,title,cb,running=False,focused=False):
             v=box(True,3)
             put(v,img)
@@ -165,7 +158,7 @@ class Shell(Gtk.Application):
             b.connect('button-press-event',self.pin_press,cmd,matches)
         if get('/running',True):
             other=[w for w in self.windows() if w not in pinned]
-            for w in other[:max(0,(desk.width-72)//(size+12)-len(PINS)-3)]:
+            for w in other[:max(0,desk.width//(size+18)-11)]:
                 add(winicon(w,size),w.get_name(),lambda win=w:self.activate(None,[win]),True,active==w)
         divider()
         add(art('appTrash2',size),'Trash',lambda:launch(['thunar','trash:///']))
