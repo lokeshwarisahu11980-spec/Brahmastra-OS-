@@ -179,3 +179,16 @@ iconview.file-view.cell {border-radius:9px;}
 .file-panes > separator {background:transparent;min-width:4px;border:0;box-shadow:none;}
 .file-panes > separator:hover {background:alpha(@tone,.3);}
 .file-link:drop(active),.file-view:drop(active) {box-shadow:inset 0 0 0 2px @tone;}
+
+/* Files context menu */
+.files-menu {padding:7px;border-radius:14px;background:alpha(@card,.97);}
+.files-menu menuitem {padding:7px 11px;border-radius:8px;min-height:22px;}
+.files-menu menuitem:hover {background:@hover;}
+.files-menu .context-shortcut {opacity:.65;font-size:11px;}
+.files-menu .context-quick {padding:3px;}
+.files-menu .context-quick-button {min-width:32px;min-height:32px;padding:4px;border:0;border-radius:8px;background:transparent;}
+.files-menu .context-quick-button:hover {background:@hover;}
+
+.aether-context-menu {padding:7px;border-radius:14px;background:alpha(@card,.97);}
+.aether-context-menu menuitem {padding:8px 12px;border-radius:8px;min-width:170px;}
+.aether-context-menu menuitem:hover {background:@hover;}

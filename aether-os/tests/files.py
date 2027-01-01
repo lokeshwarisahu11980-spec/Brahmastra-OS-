@@ -24,6 +24,21 @@ def exercise(base):
     def ready(n):
         until(lambda:win.view is not None and win.view.get_model() is not None and len(win.view.get_model())==n)
     ready(2)
+    menu=win.more()
+    rows=menu.get_children()
+    assert len(rows[0].get_child().get_children())==2
+    nested=[row for row in rows if isinstance(row,Gtk.MenuItem) and row.get_submenu()]
+    assert len(nested)==2 and [len(row.get_submenu().get_children()) for row in nested]==[5,4]
+    menu.destroy()
+    win.select_all()
+    menu=win.more()
+    quick=menu.get_children()[0].get_child().get_children()
+    assert len(quick)==3
+    quick[1].clicked()
+    assert 'Alpha.txt' in win.clip.wait_for_text()
+    menu.destroy()
+    win.view.unselect_all()
+    print('PASS context menu, submenus and copy action',flush=True)
     for mode in VIEWS:
         win.mode(mode)
         ready(2)

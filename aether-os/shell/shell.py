@@ -166,13 +166,22 @@ class Shell(Gtk.Application):
         return False
     def pin_press(self,b,event,cmd,matches):
         if event.button not in (2,3):return False
-        menu=Gtk.Menu()
-        for title,action in [('Open',lambda:launch(cmd))]+[(w.get_name()[:48],lambda win=w:self.focus(win)) for w in matches]:
-            item=Gtk.MenuItem(label=title)
-            item.connect('activate',lambda _,cb=action:cb())
+        menu=css_class(Gtk.Menu(),'aether-context-menu')
+        entries=[('ExternalLink','Open',lambda:launch(cmd))]
+        entries += [('LayoutGrid',w.get_name()[:48],lambda win=w:self.focus(win)) for w in matches]
+        if matches:
+            entries.append(('X','Close all windows',lambda:[w.close(timestamp()) for w in matches]))
+        for name,title,callback in entries:
+            item=Gtk.MenuItem()
+            line=box(False,10)
+            put(line,glyph(name,16,accent()))
+            put(line,label(title),True)
+            item.add(line)
+            item.connect('activate',lambda _,cb=callback:cb())
             menu.append(item)
         self.menu=menu
-        menu.show_all();menu.popup_at_widget(b,Gdk.Gravity.NORTH,Gdk.Gravity.SOUTH,event)
+        menu.show_all()
+        menu.popup_at_widget(b,Gdk.Gravity.NORTH,Gdk.Gravity.SOUTH,event)
         return True
     def activate(self,cmd,matches):
         if self.launcher:self.launcher.close()

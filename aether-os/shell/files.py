@@ -987,23 +987,49 @@ class Files(Gtk.Window):
             callback(paths)
         w.connect('drag-data-received',drop)
 
-    def popup(self,items,event=None):
-        menu=css_class(Gtk.Menu(),'files-menu')
+    def popup(self,items,event=None,quick=()):
+        def make_menu(entries):
+            menu=css_class(Gtk.Menu(),'files-menu')
+            for item in entries:
+                if not item:
+                    menu.append(Gtk.SeparatorMenuItem())
+                    continue
+                ic,title,cb,*rest=item
+                action=Gtk.MenuItem()
+                line=box(False,10)
+                put(line,symbol(ic,16,accent()))
+                put(line,label(title),True)
+                if rest and rest[0]:
+                    shortcut=label(rest[0],'context-shortcut')
+                    put(line,shortcut)
+                action.add(line)
+                if isinstance(cb,list):
+                    action.set_submenu(make_menu(cb))
+                else:
+                    action.connect('activate',lambda _,f=cb:f())
+                menu.append(action)
+            return menu
+        menu=make_menu(items)
         menu.attach_to_widget(self,None)
-        for item in items:
-            if not item:
-                menu.append(Gtk.SeparatorMenuItem())
-                continue
-            ic,title,cb=item
-            action=Gtk.MenuItem()
-            line=box(False,10)
-            put(line,symbol(ic,16,accent()))
-            put(line,label(title))
-            action.add(line)
-            action.connect('activate',lambda _,f=cb:f())
-            menu.append(action)
+        if quick:
+            row=Gtk.MenuItem()
+            bar=box(False,4,'context-quick',4)
+            for ic,tip,callback in quick:
+                def run(cb=callback):
+                    menu.popdown()
+                    cb()
+                button=click(symbol(ic,16),run,'context-quick-button',tip)
+                put(bar,button)
+            row.add(bar)
+            menu.prepend(Gtk.SeparatorMenuItem())
+            menu.prepend(row)
         menu.show_all()
-        menu.popup_at_pointer(event or Gtk.get_current_event())
+        trigger=event or Gtk.get_current_event()
+        if trigger and trigger.type in (Gdk.EventType.BUTTON_PRESS,Gdk.EventType.BUTTON_RELEASE):
+            menu.popup_at_pointer(trigger)
+        elif self.get_realized():
+            menu.popup_at_widget(self,Gdk.Gravity.CENTER,Gdk.Gravity.CENTER,trigger)
+        return menu
 
     def context(self,w,event):
         if event.button!=3:return False
@@ -1021,25 +1047,32 @@ class Files(Gtk.Window):
 
     def more(self,event=None):
         items=[]
+        quick=[]
         if self.selected:
             p=self.selected[0]
             if len(self.selected)==1:
-                items+=[('FolderOpen','Open',lambda:self.go(p)),('Eye','Quick Look',self.look)]
+                items+=[('FolderOpen','Open',lambda:self.go(p)),('Eye','Quick Look',self.look,'Space')]
                 if p.is_dir():
                     items.append(('Plus','Open in new tab',lambda:self.new_tab(p)))
                     if p not in [HOME/title for title in PLACES]:
                         items.append(('PinOff','Unpin',lambda:self.unpin(p)) if p in self.pins else ('Pin','Pin to Favorites',lambda:self.pin([p])))
-                items.append(('PenLine','Rename',self.rename))
-            items+=[None,('Scissors','Cut',lambda:self.copy(True)),('Copy','Copy',self.copy),
-                    ('Share2','Share',self.share),('Trash2','Move to Trash',self.trash),None]
+                quick.append(('PenLine','Rename',self.rename))
+                items.append(('PenLine','Rename',self.rename,'F2'))
+            quick += [('Scissors','Cut',lambda:self.copy(True)),('Copy','Copy',self.copy),('Trash2','Move to Trash',self.trash)]
+            items += [None,('Scissors','Cut',lambda:self.copy(True),'Ctrl+X'),('Copy','Copy',self.copy,'Ctrl+C'),
+                    ('Share2','Share',self.share),('Trash2','Move to Trash',self.trash,'Delete'),None]
         else:
-            items+=[('FolderPlus','New folder',lambda:self.create(True)),('FileText','New document',lambda:self.create(False)),
-                    ('Clipboard','Paste',self.paste),None]
-        items+=[('Eye','Properties',self.properties),
-                ('Check' if self.hidden else 'Eye','Show hidden files',self.toggle_hidden),
-                ('Plus','Larger icons',lambda:self.scale(16)),('LayoutGrid','Smaller icons',lambda:self.scale(-16)),
-                ('ExternalLink','Open in Thunar',lambda:launch(['thunar',str(self.folder())]))]
-        self.popup(items,event)
+            quick=[('FolderPlus','New folder',lambda:self.create(True)),('Clipboard','Paste',self.paste)]
+            items += [('FolderPlus','New folder',lambda:self.create(True)),('FileText','New document',lambda:self.create(False)),
+                      ('Clipboard','Paste',self.paste,'Ctrl+V'),None]
+        views=[(ic,name,lambda n=name:self.mode(n)) for name,ic in VIEWS.items()]
+        sorts=[('Check' if self.sort==key else 'ArrowDownUp',key,lambda k=key:self.order(k)) for key in ('Name','Modified','Type','Size')]
+        items += [('LayoutGrid','View',views),('ArrowDownUp','Sort by',sorts),('RefreshCw','Refresh',self.reload,'F5'),None,
+                  ('Eye','Properties',self.properties,'Alt+Enter'),
+                  ('Check' if self.hidden else 'Eye','Show hidden files',self.toggle_hidden,'Ctrl+H'),
+                  ('Plus','Larger icons',lambda:self.scale(16)),('LayoutGrid','Smaller icons',lambda:self.scale(-16)),
+                  ('ExternalLink','Open in Thunar',lambda:launch(['thunar',str(self.folder())]))]
+        return self.popup(items,event,quick)
 
     def toggle_hidden(self):
         self.hidden=not self.hidden
