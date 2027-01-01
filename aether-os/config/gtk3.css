@@ -12,8 +12,28 @@ window.background:not(.aether) entry { border-radius:10px; padding:5px 9px; bord
 window.background:not(.aether) entry:focus { border-color:@theme_selected_bg_color; box-shadow:0 0 0 2px alpha(@theme_selected_bg_color,.20); }
 window.background:not(.aether) menubar { padding:3px 5px; background-color:mix(@theme_bg_color,#8593df,.07); }
 menubar > menuitem {border-radius:7px; padding:5px 9px;}
-menu {padding:5px;}
-menu menuitem {border-radius:7px; padding:5px 9px;}
+menu:not(.aether-context-menu):not(.sheet) {
+  padding:4px;
+  border:1px solid alpha(@theme_fg_color,.17);
+  border-radius:11px;
+  background:linear-gradient(to bottom,@theme_bg_color,mix(@theme_bg_color,@theme_selected_bg_color,.055));
+  box-shadow:inset 0 1px alpha(white,.18),0 5px 14px alpha(black,.20);
+}
+menu:not(.aether-context-menu):not(.sheet) > menuitem {
+  padding:3px 7px;
+  min-height:17px;
+  border-radius:6px;
+  font-family:Inter,sans-serif;
+  font-size:12px;
+}
+menu:not(.aether-context-menu):not(.sheet) > menuitem:hover {
+  background-color:alpha(@theme_selected_bg_color,.18);
+  color:@theme_fg_color;
+}
+menu:not(.aether-context-menu):not(.sheet) > separator {
+  margin:3px 4px;
+  background-color:alpha(@theme_fg_color,.13);
+}
 window.background:not(.aether) button {border-radius:9px;transition: background-color 110ms ease-out, box-shadow 110ms ease-out;}
 window.background:not(.aether) button:focus {outline-color:@theme_selected_bg_color;outline-offset:-3px;}
 window.background:not(.aether) notebook > header {background:mix(@theme_bg_color,#a89ddd,.10);padding:2px 4px;}

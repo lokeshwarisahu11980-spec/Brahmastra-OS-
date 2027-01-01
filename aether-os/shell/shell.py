@@ -166,16 +166,20 @@ class Shell(Gtk.Application):
         return False
     def pin_press(self,b,event,cmd,matches):
         if event.button not in (2,3):return False
-        menu=css_class(Gtk.Menu(),'aether-context-menu')
+        menu=context_menu()
         entries=[('ExternalLink','Open',lambda:launch(cmd))]
         entries += [('LayoutGrid',w.get_name()[:48],lambda win=w:self.focus(win)) for w in matches]
         if matches:
             entries.append(('X','Close all windows',lambda:[w.close(timestamp()) for w in matches]))
         for name,title,callback in entries:
             item=Gtk.MenuItem()
-            line=box(False,10)
-            put(line,glyph(name,16,accent()))
-            put(line,label(title),True)
+            if title == 'Close all windows' and name == 'X':
+                menu.append(Gtk.SeparatorMenuItem())
+            line=box(False,7)
+            put(line,glyph(name,14))
+            text=label(title,ell=True)
+            text.set_max_width_chars(34)
+            put(line,text,True)
             item.add(line)
             item.connect('activate',lambda _,cb=callback:cb())
             menu.append(item)

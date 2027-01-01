@@ -989,15 +989,15 @@ class Files(Gtk.Window):
 
     def popup(self,items,event=None,quick=()):
         def make_menu(entries):
-            menu=css_class(Gtk.Menu(),'files-menu')
+            menu=context_menu()
             for item in entries:
                 if not item:
                     menu.append(Gtk.SeparatorMenuItem())
                     continue
                 ic,title,cb,*rest=item
                 action=Gtk.MenuItem()
-                line=box(False,10)
-                put(line,symbol(ic,16,accent()))
+                line=box(False,7)
+                put(line,symbol(ic,14))
                 put(line,label(title),True)
                 if rest and rest[0]:
                     shortcut=label(rest[0],'context-shortcut')
@@ -1012,13 +1012,14 @@ class Files(Gtk.Window):
         menu=make_menu(items)
         menu.attach_to_widget(self,None)
         if quick:
-            row=Gtk.MenuItem()
-            bar=box(False,4,'context-quick',4)
+            row=css_class(Gtk.MenuItem(),'context-toolbar-row')
+            bar=box(False,3,'context-quick')
+            bar.set_halign(Gtk.Align.CENTER)
             for ic,tip,callback in quick:
                 def run(cb=callback):
                     menu.popdown()
                     cb()
-                button=click(symbol(ic,16),run,'context-quick-button',tip)
+                button=click(symbol(ic,14),run,'context-quick-button',tip)
                 put(bar,button)
             row.add(bar)
             menu.prepend(Gtk.SeparatorMenuItem())

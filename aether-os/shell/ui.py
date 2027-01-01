@@ -260,3 +260,20 @@ def appear(widget,duration=155):
         w.set_opacity(1-.32*(1-t)**3)
         return t<1
     widget.add_tick_callback(frame)
+
+
+def context_menu():
+    """Build a native menu with compositor-aware styling and a short entrance."""
+    menu=css_class(Gtk.Menu(),'aether-context-menu')
+    def mapped(widget):
+        popup=widget.get_toplevel()
+        if isinstance(popup,Gtk.Window):
+            css_class(popup,'context-popup')
+        glass=widget.get_screen().is_composited() and get('/translucent',True)
+        css_class(widget,'solid',not glass)
+        if glass:
+            appear(widget,105)
+        else:
+            widget.set_opacity(1)
+    menu.connect('map',mapped)
+    return menu

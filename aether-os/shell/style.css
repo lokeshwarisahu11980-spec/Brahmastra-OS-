@@ -166,9 +166,6 @@ treeview.view header button label {font-size:13px;font-weight:600;}
 .drive progressbar progress {background:linear-gradient(to right,@tone,#9084fc);}
 .file-status {padding:7px 18px;}
 .inspect {background:alpha(@card,.64);border-radius:14px;margin-right:10px;}
-.files-menu {padding:6px;border-radius:13px;background:alpha(@card,.98);}
-.files-menu menuitem {padding:7px 12px;border-radius:7px;}
-.files-menu menuitem:hover {background:@hover;}
 .file-view {background:alpha(@card,.6);color:@text;border-radius:12px;}
 iconview.file-view.cell {border-radius:9px;}
 .file-view.cell:hover {background-color:@hover;}
@@ -180,15 +177,31 @@ iconview.file-view.cell {border-radius:9px;}
 .file-panes > separator:hover {background:alpha(@tone,.3);}
 .file-link:drop(active),.file-view:drop(active) {box-shadow:inset 0 0 0 2px @tone;}
 
-/* Files context menu */
-.files-menu {padding:7px;border-radius:14px;background:alpha(@card,.97);}
-.files-menu menuitem {padding:7px 11px;border-radius:8px;min-height:22px;}
-.files-menu menuitem:hover {background:@hover;}
-.files-menu .context-shortcut {opacity:.65;font-size:11px;}
-.files-menu .context-quick {padding:3px;}
-.files-menu .context-quick-button {min-width:32px;min-height:32px;padding:4px;border:0;border-radius:8px;background:transparent;}
-.files-menu .context-quick-button:hover {background:@hover;}
-
-.aether-context-menu {padding:7px;border-radius:14px;background:alpha(@card,.97);}
-.aether-context-menu menuitem {padding:8px 12px;border-radius:8px;min-width:170px;}
-.aether-context-menu menuitem:hover {background:@hover;}
+/* Compact native context menus. Keep the tint dense enough for readable text. */
+window.context-popup {background:transparent;border-radius:12px;}
+window.context-popup decoration {
+    border-radius:12px;
+    box-shadow:0 5px 16px alpha(#101729,.26);
+}
+menu.aether-context-menu {
+    padding:4px;
+    border:1px solid mix(@edge,@text,.13);
+    border-radius:12px;
+    background:linear-gradient(to bottom,alpha(@card,.95),alpha(mix(@card,@side,.40),.93));
+    box-shadow:inset 0 1px alpha(white,.24);
+}
+menu.aether-context-menu.solid {background:mix(@card,@side,.16);}
+menu.aether-context-menu > menuitem {
+    min-height:17px;
+    padding:3px 7px;
+    border-radius:6px;
+    background-color:transparent;
+    transition:background-color 90ms ease-out;
+}
+menu.aether-context-menu > menuitem:hover {background-color:mix(@hover,@tone,.11);}
+menu.aether-context-menu > menuitem label {font-size:12px;}
+menu.aether-context-menu .context-shortcut {color:@muted;font-size:10px;margin-left:8px;}
+menu.aether-context-menu > separator {margin:3px 4px;min-height:1px;background:@edge;}
+menu.aether-context-menu > menuitem.context-toolbar-row {padding:1px 3px;background:transparent;}
+menu.aether-context-menu .context-quick-button {min-width:25px;min-height:24px;padding:1px;border-radius:6px;}
+menu.aether-context-menu .context-quick-button:hover {background-color:@hover;}
