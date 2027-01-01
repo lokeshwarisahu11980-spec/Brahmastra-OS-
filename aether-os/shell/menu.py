@@ -3,6 +3,14 @@ from ui import *
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import psutil
+import cairo
+
+
+BAR_HEIGHT = 27
+OPTIONAL = (
+    ('Help', 850), ('Go', 760), ('View', 680), ('File', 610),
+    ('Network', 810), ('Volume', 740), ('Search apps', 510),
+)
 
 class MenuBar:
     def __init__(self,shell,reserve):
@@ -10,6 +18,10 @@ class MenuBar:
         self.reserve=reserve
         self.active=None
         self.popup=None
+        self.width=0
+        self.translucent=False
+        self.backdrop=None
+        self.backdrop_key=None
         self.win=w=Gtk.ApplicationWindow(application=shell,title='Aether menu bar')
         w.set_type_hint(Gdk.WindowTypeHint.DOCK)
         w.set_decorated(False)
@@ -20,51 +32,115 @@ class MenuBar:
         w.stick();w.set_keep_above(True)
         if w.get_screen().get_rgba_visual():w.set_visual(w.get_screen().get_rgba_visual())
         css_class(w,'float')
-        self.row=r=box(False,0,'menuline')
-        w.add(r)
+        self.row=r=box(False,1,'menuline')
+        overlay=Gtk.Overlay()
+        self.frost=Gtk.DrawingArea()
+        self.frost.connect('draw',self.draw_backdrop)
+        overlay.add(self.frost)
+        overlay.add_overlay(r)
+        w.add(overlay)
         self.items={}
         def button(name,child,callback):
             b=put(r,click(child,lambda:callback(b),'barbtn',name if not isinstance(child,str) else None))
             self.items[name]=b
             b.set_can_focus(False)
-        button('Aether',art('Mark',23),self.system)
+            if not isinstance(child,str): b.set_tooltip_text(name)
+        button('Aether',art('Mark',18),self.system)
         self.title=label('Desktop','bold',ell=True)
         self.title.set_max_width_chars(20)
         button('Application',self.title,self.application)
         for name,fn in [('File',self.file),('View',self.view),('Go',self.go),('Window',self.windows),('Help',self.help)]:
             button(name,name,fn)
+        button('More menus',glyph('Ellipsis',14,'white'),self.overflow)
         put(r,box(),True)
-        button('Network',glyph('Network',16,'white'),self.network)
-        button('Volume',glyph('Volume2',17,'white'),lambda b:launch('pavucontrol'))
-        button('Search apps',glyph('Search',17,'white'),self.search)
-        button('Control Center',glyph('SlidersHorizontal',18,'white'),self.controls)
-        self.date=label('')
+        button('Network',glyph('Network',14,'white'),self.network)
+        button('Volume',glyph('Volume2',14,'white'),lambda b:launch('pavucontrol'))
+        button('Search apps',glyph('Search',14,'white'),self.search)
+        button('Control Center',glyph('SlidersHorizontal',14,'white'),self.controls)
+        self.date=label('','bar-clock',ell=True)
+        self.date.set_max_width_chars(22)
         button('Calendar',self.date,self.calendar)
         self.tick()
         w.show_all()
         self.layout()
         self.update()
         w.get_screen().connect('size-changed',self.layout)
-        channel(CFG).connect('property-changed',lambda *_:self.layout())
+        w.get_screen().connect('composited-changed',self.layout)
+        channel(CFG).connect('property-changed',self.preferences)
+        channel('xfce4-desktop').connect('property-changed',lambda *_:self.invalidate_backdrop())
         channel('xfce4-panel').connect('property-changed',lambda *_:self.tick())
         self.screen=shell.screen
         self.screen.connect('active-window-changed',self.update)
         GLib.timeout_add_seconds(1,self.tick)
+    def preferences(self,channel_,key,value):
+        if key == '/glass' or key.startswith('/show-'):
+            self.layout()
+        elif key == '/background':
+            self.invalidate_backdrop()
+
+    def invalidate_backdrop(self):
+        self.backdrop_key=None
+        self.frost.queue_draw()
+
+    def draw_backdrop(self,widget,cr):
+        if not self.translucent:
+            return False
+        geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
+        key=(geo.width,geo.height)
+        if key != self.backdrop_key:
+            self.backdrop_key=key
+            try:
+                self.backdrop=GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    str(current_wall()),max(16,geo.width//24),max(10,geo.height//24),False)
+            except GLib.Error:
+                self.backdrop=None
+        if self.backdrop:
+            # Stretch a low resolution wallpaper sample with bilinear filtering.
+            # GTK only paints the visible strip, even while menus are moving.
+            cr.save()
+            cr.scale(geo.width/self.backdrop.get_width(),geo.height/self.backdrop.get_height())
+            Gdk.cairo_set_source_pixbuf(cr,self.backdrop,0,0)
+            cr.get_source().set_filter(cairo.FILTER_BILINEAR)
+            cr.paint()
+            cr.restore()
+        return False
+
     def layout(self,*_):
         geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
-        width=geo.width
-        for name,limit in [('Go',890),('Help',815),('File',765),('View',700),('Volume',860),('Network',930),('Search apps',660)]:
-            self.items[name].set_visible(width>=limit and get('/show-'+name.split()[0],True))
-        self.title.set_max_width_chars(18 if width>=960 else 10)
-        css_class(self.row,'opaque',not get('/glass',True))
-        self.win.set_size_request(width,34)
+        self.width=width=geo.width
+        self.overflow_items=[]
+        for name,limit in OPTIONAL:
+            enabled=get('/show-'+name.split()[0],True)
+            self.items[name].set_visible(enabled and width>=limit)
+            if enabled and width<limit:
+                self.overflow_items.append(name)
+        self.items['More menus'].set_visible(bool(self.overflow_items))
+        self.title.set_max_width_chars(18 if width>=960 else 10 if width>=500 else 7)
+        self.date.set_max_width_chars(22 if width>=610 else 6)
+        css_class(self.row,'compact',width<610)
+        self.translucent=get('/glass',True) and self.win.get_screen().is_composited()
+        css_class(self.row,'opaque',not self.translucent)
+        self.frost.queue_draw()
+        self.win.set_size_request(width,BAR_HEIGHT)
+        self.win.resize(width,BAR_HEIGHT)
         self.win.move(geo.x,geo.y)
-        self.reserve(self.win,34,True)
+        self.reserve(self.win,BAR_HEIGHT,True)
+        self.tick()
+
+    def overflow(self,b):
+        callbacks={'Help':self.help,'Go':self.go,'View':self.view,'File':self.file,
+                   'Network':self.network,'Volume':lambda _:launch('pavucontrol'),
+                   'Search apps':self.search}
+        self.menu(b,[(name,lambda fn=callbacks[name]:GLib.idle_add(fn,b))
+                     for name in self.overflow_items])
+
     def tick(self):
         c='xfce4-panel';k='/plugins/plugin-10/'
         try:tz=ZoneInfo(get(k+'timezone','UTC',c) or 'UTC')
         except (ValueError,KeyError):tz=ZoneInfo('UTC')
         fmt=get(k+'digital-time-format','%a %e %b   %H:%M',c)
+        if self.width<610:
+            fmt='%H:%M'
         s=datetime.now(tz).strftime(fmt.replace('%e','%d'))
         if self.date.get_text()!=s:self.date.set_text(s)
         return True
@@ -130,21 +206,26 @@ class MenuBar:
         p.set_skip_taskbar_hint(True);p.set_skip_pager_hint(True)
         p.set_keep_above(True)
         p.set_decorated(False);p.set_resizable(False)
-        p.set_visual(p.get_screen().get_rgba_visual())
-        p.add(child)
+        visual=p.get_screen().get_rgba_visual()
+        if visual:
+            p.set_visual(visual)
+        css_class(p,'float')
+        surface=box(True,0,'system-flyout',10)
+        put(surface,child)
+        p.add(surface)
         self.popup=p
         p.connect('focus-out-event',lambda *_:p.destroy())
         p.connect('key-press-event',lambda _,e:p.destroy() if e.keyval==Gdk.KEY_Escape else False)
         p.show_all()
         geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
-        p.move(geo.x+geo.width-p.get_size()[0]-10,geo.y+40)
+        p.move(geo.x+geo.width-p.get_size()[0]-10,geo.y+BAR_HEIGHT+6)
         p.present()
         appear(p)
     def controls(self,b):
-        card=box(True,10,pad=14)
+        card=box(True,7,pad=4)
         put(card,label('Control Center','large'))
         for title,symbol,ch,k,default in [('Do Not Disturb','Moon','xfce4-notifyd','/do-not-disturb',False),('Animations','Zap','xsettings','/Gtk/EnableAnimations',True),('Translucent Bar','PanelTop',CFG,'/glass',True)]:
-            row=put(card,box(False,12,pad=4))
+            row=put(card,box(False,10,pad=3))
             put(row,glyph(symbol));put(row,label(title),True)
             sw=put(row,css_class(Gtk.Switch(),'switch'))
             sw.set_active(get(k,default,ch))
