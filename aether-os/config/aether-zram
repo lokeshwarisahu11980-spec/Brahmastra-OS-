@@ -1,0 +1,30 @@
+#!/sbin/openrc-run
+description="Optional RAM-only compressed swap for small native Aether systems"
+
+depend() {
+    need localmount
+    after modules
+}
+
+start() {
+    local kb id dev sys
+    [ ! -e /etc/aether/no-zram ] || return 0
+    kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+    [ "$kb" -gt 0 ] && [ "$kb" -le 6291456 ] || return 0
+    [ -r /proc/swaps ] || return 0
+    grep -q '^/dev/zram' /proc/swaps && return 0
+    [ -r /sys/class/zram-control/hot_add ] || modprobe zram num_devices=0 || return 0
+    # Never format an existing device. Limit logical capacity to 1/4 of RAM.
+    id=$(cat /sys/class/zram-control/hot_add) || return 0
+    case "$id" in ''|*[!0-9]*) return 0 ;; esac
+    dev=/dev/zram$id
+    sys=/sys/block/zram$id
+    if [ -b "$dev" ] && echo $((kb * 256)) > "$sys/disksize" &&
+        mkswap "$dev" >/dev/null && swapon -p 100 "$dev"; then
+        einfo "Compressed swap enabled on $dev"
+    else
+        echo "$id" > /sys/class/zram-control/hot_remove
+        ewarn "Optional compressed swap unavailable"
+    fi
+    return 0
+}
