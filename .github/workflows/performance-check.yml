@@ -18,3 +18,19 @@ jobs:
           sh -n aether-os/config/aether-zram
           bash -n aether-os/customize.sh
           bash -n live/stage-ui.sh
+      - uses: actions/checkout@v4
+        with:
+          ref: 09c31a61ab0a15c9bd798d78396c92585b95e02f
+          path: baseline
+          persist-credentials: false
+      - name: Compare GTK work on two CPUs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb dbus-x11 xfconf gir1.2-xfconf-0 gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo python3-psutil
+          echo live | sudo tee /etc/aether-mode
+          cpus=$(/usr/bin/python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:2])))')
+          for base in baseline .; do
+            echo "Testing $base"
+            export XDG_CONFIG_HOME=$(mktemp -d)
+            timeout 60 taskset -c "$cpus" xvfb-run -a dbus-run-session -- /usr/bin/python3 tests/desktop_cost.py "$base/aether-os/shell"
+          done
