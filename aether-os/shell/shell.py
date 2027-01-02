@@ -90,8 +90,10 @@ class Shell(Gtk.Application):
         css_class(d,'float')
         d.connect('size-allocate',self.place)
         d.get_screen().connect('size-changed',self.queue)
-        for event in ['window-opened','window-closed','active-window-changed','active-workspace-changed','workspace-created','workspace-destroyed']:
+        for event in ['window-opened','window-closed','active-workspace-changed','workspace-created','workspace-destroyed']:
             self.screen.connect(event,self.queue)
+        self.indicators=[]
+        self.screen.connect('active-window-changed',self.focus_changed)
         for name,callback in [('home',self.home),('tasks',self.tasks),('show',self.reveal),('settings',self.open_settings)]:
             action=Gio.SimpleAction.new(name,None)
             action.connect('activate',lambda a,p,f=callback:f())
@@ -102,11 +104,19 @@ class Shell(Gtk.Application):
         self.place(d,d.get_allocation())
         self.menubar=MenuBar(self,reserve)
         appear(d)
+    def focus_changed(self,*_):
+        active=self.screen.get_active_window()
+        for dot,windows in self.indicators:
+            focused=active in windows
+            dot.set_size_request(12 if focused else 5,4)
+            css_class(dot,'active',focused)
+            css_class(dot,'running',not focused)
+
     def preference(self,chan,key,val):
-        if key in ('/accent','/dark'):
+        if key in ('/performance','/accent','/dark'):
             skin(self.provider)
             if self.launcher:self.launcher.refresh()
-        if key in ('/accent','/dark','/dock-size','/translucent','/running'):
+        if key in ('/performance','/accent','/dark','/dock-size','/translucent','/running'):
             self.queue()
     def place(self,widget,allocation):
         geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
@@ -118,20 +128,22 @@ class Shell(Gtk.Application):
     def queue(self,*args):
         if not self.pending:
             self.pending=True
-            GLib.timeout_add(100,self.draw_dock)
+            GLib.timeout_add(32,self.draw_dock)
     def windows(self,all_spaces=False):
         ws=self.screen.get_active_workspace()
         return [w for w in self.screen.get_windows() if not w.is_skip_tasklist() and w.get_name() not in ('Task view','Aether Home','Aether Dock') and (all_spaces or w.is_on_workspace(ws))]
-    def match(self,name):
-        return [w for w in self.windows(True) if name in ((w.get_class_group_name() or "")+' '+(w.get_class_instance_name() or '')).lower() or (name=='aether-settings' and w.get_name()=='Settings')]
+    def match(self,name,windows=None):
+        return [w for w in (self.windows(True) if windows is None else windows) if name in ((w.get_class_group_name() or "")+' '+(w.get_class_instance_name() or '')).lower() or (name=='aether-settings' and w.get_name()=='Settings')]
     def draw_dock(self):
         self.pending=False
         if self.task and self.task.get_visible():
             signature=self.signature()
             if signature!=self.current:self.render()
         active=self.screen.get_active_window()
+        windows=self.windows(True)
+        self.indicators.clear()
         for item in self.bar.get_children():item.destroy()
-        css_class(self.bar,'solid',not get('/translucent',True))
+        css_class(self.bar,'solid',profile()=='light' or not get('/translucent',True))
         desk=Gdk.Display.get_default().get_monitor(0).get_geometry()
         size=min(get('/dock-size',44),max(26,desk.width//13-14))
         def add(img,title,cb,running=False,focused=False):
@@ -140,7 +152,9 @@ class Shell(Gtk.Application):
             dot=put(v,box(cls='dot'))
             dot.set_size_request(12 if focused else 5,4)
             dot.set_halign(Gtk.Align.CENTER)
-            if running:css_class(dot,'active' if focused else 'running')
+            if running:
+                self.indicators.append((dot,running))
+                css_class(dot,'active' if focused else 'running')
             b=put(self.bar,click(v,cb,'dockitem',title))
             b.set_can_focus(False)
             return b
@@ -152,14 +166,14 @@ class Shell(Gtk.Application):
         divider()
         pinned=set()
         for title,ic,cmd,name in PINS:
-            matches=self.match(name)
+            matches=self.match(name,windows)
             pinned.update(matches)
-            b=add(icon(ic,size),title,lambda c=cmd,m=matches:self.activate(c,m),bool(matches),active in matches)
+            b=add(icon(ic,size),title,lambda c=cmd,m=matches:self.activate(c,m),matches,active in matches)
             b.connect('button-press-event',self.pin_press,cmd,matches)
         if get('/running',True):
             other=[w for w in self.windows() if w not in pinned]
             for w in other[:max(0,desk.width//(size+18)-11)]:
-                add(winicon(w,size),w.get_name(),lambda win=w:self.activate(None,[win]),True,active==w)
+                add(winicon(w,size),w.get_name(),lambda win=w:self.activate(None,[win]),[w],active==w)
         divider()
         add(art('appTrash2',size),'Trash',lambda:launch(['thunar','trash:///']))
         self.bar.show_all()
