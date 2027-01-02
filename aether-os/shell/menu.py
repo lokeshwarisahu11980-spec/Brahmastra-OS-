@@ -40,6 +40,7 @@ class MenuBar:
         button('Control Center',glyph('SlidersHorizontal',18,'white'),self.controls)
         self.date=label('')
         button('Calendar',self.date,self.calendar)
+        self.clock_timer=0
         self.tick()
         w.show_all()
         self.layout()
@@ -49,14 +50,13 @@ class MenuBar:
         channel('xfce4-panel').connect('property-changed',lambda *_:self.tick())
         self.screen=shell.screen
         self.screen.connect('active-window-changed',self.update)
-        GLib.timeout_add_seconds(1,self.tick)
     def layout(self,*_):
         geo=Gdk.Display.get_default().get_monitor(0).get_geometry()
         width=geo.width
         for name,limit in [('Go',890),('Help',815),('File',765),('View',700),('Volume',860),('Network',930),('Search apps',660)]:
             self.items[name].set_visible(width>=limit and get('/show-'+name.split()[0],True))
         self.title.set_max_width_chars(18 if width>=960 else 10)
-        css_class(self.row,'opaque',not get('/glass',True))
+        css_class(self.row,'opaque',profile()=='light' or not get('/glass',True))
         self.win.set_size_request(width,34)
         self.win.move(geo.x,geo.y)
         self.reserve(self.win,34,True)
@@ -65,9 +65,18 @@ class MenuBar:
         try:tz=ZoneInfo(get(k+'timezone','UTC',c) or 'UTC')
         except (ValueError,KeyError):tz=ZoneInfo('UTC')
         fmt=get(k+'digital-time-format','%a %e %b   %H:%M',c)
-        s=datetime.now(tz).strftime(fmt.replace('%e','%d'))
+        now=datetime.now(tz)
+        s=now.strftime(fmt.replace('%e','%d'))
         if self.date.get_text()!=s:self.date.set_text(s)
-        return True
+        if self.clock_timer:GLib.source_remove(self.clock_timer)
+        # Unknown custom formats may include seconds.
+        step=60 if fmt in ('%a %e %b   %H:%M','%a %e %b   %I:%M %p','%H:%M') else 1
+        delay=(step-now.second%step)*1000-now.microsecond//1000
+        def wake():
+            self.clock_timer=0
+            self.tick()
+            return False
+        self.clock_timer=GLib.timeout_add(delay,wake)
     def update(self,*_):
         win=self.shell.screen.get_active_window()
         self.active=win if win in self.shell.windows() else None
