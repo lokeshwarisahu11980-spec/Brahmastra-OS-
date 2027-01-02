@@ -79,8 +79,23 @@ class Activity(Gtk.Application):
         psutil.cpu_percent(None)
         w.show_all()
         self.refresh()
-        self.source=GLib.timeout_add_seconds(2,self.refresh)
+        w.connect('window-state-event',self.state_changed)
+        self.resume()
         appear(w)
+
+    def resume(self):
+        if not self.source:
+            self.source=GLib.timeout_add_seconds(4 if profile()=='light' else 2,self.refresh)
+
+    def state_changed(self,w,event):
+        if event.changed_mask & Gdk.WindowState.ICONIFIED:
+            if event.new_window_state & Gdk.WindowState.ICONIFIED:
+                if self.source:GLib.source_remove(self.source)
+                self.source=0
+            elif self.window:
+                self.refresh()
+                self.resume()
+        return False
 
     def keys(self,win,event):
         if event.state&Gdk.ModifierType.CONTROL_MASK and event.keyval==Gdk.KEY_f:
@@ -89,6 +104,7 @@ class Activity(Gtk.Application):
 
     def switch(self,name):
         self.panes.detail()
+        previous=self.page
         self.page=name
         self.title.set_text(name)
         self.stack.set_visible_child_name(name)
@@ -97,6 +113,8 @@ class Activity(Gtk.Application):
         self.search.set_visible(name=='Processes')
         for n,b in self.nav.items():css_class(b,'selected',n==name)
 
+        if previous!=name:self.refresh(False)
+
     def refresh(self,sample=True):
         if not self.window:return False
         cpu=psutil.cpu_percent(None) if sample or not self.history else self.history[-1]
@@ -104,6 +122,11 @@ class Activity(Gtk.Application):
         if sample:self.history=(self.history+[cpu])[-30:]
         self.cpu.set_text('CPU  %.0f%%'%cpu)
         self.memory.set_text('Memory  %.0f%%'%memory.percent)
+        self.details.set_text('%.0f%% CPU  ·  %.1f / %.1f GB memory  ·  %s logical cores'%(cpu,memory.used/2**30,memory.total/2**30,psutil.cpu_count()))
+        if self.page=='Performance':
+            self.count.set_text('Processes  %s'%len(psutil.pids()))
+            self.chart.queue_draw()
+            return True
         procs=list(psutil.process_iter(['pid','name','memory_info','create_time']))
         self.count.set_text('Processes  %s'%len(procs))
         selected=self.tree.get_selection().get_selected()
@@ -126,8 +149,6 @@ class Activity(Gtk.Application):
             iterator=self.model.append([pid,name,'%.1f%%'%usage,'%.1f MB'%(rss/1048576)])
             self.processes[pid]=(name,created)
             if pid==selected_pid:self.tree.get_selection().select_iter(iterator)
-        self.details.set_text('%.0f%% CPU  ·  %.1f / %.1f GB memory  ·  %s logical cores'%(cpu,memory.used/2**30,memory.total/2**30,psutil.cpu_count()))
-        self.chart.queue_draw()
         return True
 
     def draw_chart(self,area,cr):
