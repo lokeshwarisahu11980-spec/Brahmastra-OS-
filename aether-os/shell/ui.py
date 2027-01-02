@@ -1,6 +1,7 @@
 """Aether shared native desktop components and typed preferences."""
 from pathlib import Path
 import gi
+import performance
 import os
 import subprocess
 import sys
@@ -33,6 +34,9 @@ def get(key,default='',ch=CFG):
 def setval(key,v,ch=CFG,kind=None):
     f=kind or ('bool' if type(v)==bool else 'int' if type(v)==int else 'string')
     return getattr(channel(ch),'set_'+f)(key,v)
+
+def profile():
+    return performance.select(get('/performance','auto'),*performance.hardware())
 
 def accent():return get('/accent',PALETTE[0])
 def dark():return get('/Net/ThemeName','Adwaita','xsettings')=='Adwaita-dark'
@@ -104,7 +108,7 @@ def scroll(child,h=0):
     w.add(child)
     return w
 
-@lru_cache(160)
+@lru_cache(64 if profile()=='light' else 160)
 def pic(p,size):
     return GdkPixbuf.Pixbuf.new_from_file_at_scale(str(p),size,size,True)
 def art(name,size=42):
@@ -112,12 +116,12 @@ def art(name,size=42):
 def icon(name,size=22):
     if isinstance(name,str) and name.startswith('app') and (ART/(name+'.svg')).exists():return art(name,size)
     if isinstance(name,Gio.Icon):i=Gtk.Image.new_from_gicon(name,Gtk.IconSize.BUTTON)
-    elif name=='aether':i=Gtk.Image.new_from_file(str(BASE/'aether.svg')); i.set_from_pixbuf(pic(BASE/'aether.svg',size))
+    elif name=='aether':i=Gtk.Image.new_from_pixbuf(pic(BASE/'aether.svg',size))
     else:i=Gtk.Image.new_from_icon_name(name,Gtk.IconSize.BUTTON)
     i.set_pixel_size(size)
     return i
 
-@lru_cache(200)
+@lru_cache(96 if profile()=='light' else 200)
 def glyph_data(n,size,color):
     svg=(ART/(n+'.svg')).read_text().replace('stroke="#fff"','stroke="'+color+'"')
     loader=GdkPixbuf.PixbufLoader.new_with_type('svg')
@@ -246,20 +250,30 @@ def skin(provider=None):
     # Preserve contrast with white labels even for light accent swatches.
     defs['strong']='shade(@tone,.76)'
     defs['ink']='mix(@tone,@text,.46)'
-    defs['shadow']='0 7px 15px alpha(#090a2a,.36)' if get('/general/show_frame_shadow',True,'xfwm4') else '0 0 0 0 transparent'
+    defs['shadow']={'light':'0 0 0 0 transparent','balanced':'0 7px 15px alpha(#090a2a,.36)',
+                    'quality':'0 14px 32px alpha(#090a2a,.34)'}[profile()]
+    if not get('/general/show_frame_shadow',True,'xfwm4'):
+        defs['shadow']='0 0 0 0 transparent'
     return css_load(''.join(f'@define-color {k} {v};\n' for k,v in defs.items() if k!="shadow")+(BASE/'style.css').read_text().replace('0 14px 32px alpha(#090a2a,.34)',defs['shadow']),provider)
 
 def appear(widget,duration=155):
     """Frame-clock fade. Skip missed frames and respect reduced motion."""
-    if not Gtk.Settings.get_default().get_property('gtk-enable-animations') or not get('/Gtk/EnableAnimations',True,'xsettings'):
+    previous=getattr(widget,'_fade_id',0)
+    if previous:
+        widget.remove_tick_callback(previous)
+        widget._fade_id=0
+    mode_name=profile()
+    if mode_name=='balanced':duration=min(duration,120)
+    if mode_name=='light' or not Gtk.Settings.get_default().get_property('gtk-enable-animations') or not get('/Gtk/EnableAnimations',True,'xsettings'):
         widget.set_opacity(1);return
     begin=GLib.get_monotonic_time()
     widget.set_opacity(.68)
     def frame(w,clock):
         t=min(1,max(0,(GLib.get_monotonic_time()-begin)/(duration*1000)))
         w.set_opacity(1-.32*(1-t)**3)
+        if t>=1:w._fade_id=0
         return t<1
-    widget.add_tick_callback(frame)
+    widget._fade_id=widget.add_tick_callback(frame)
 
 
 def context_menu():
@@ -269,7 +283,7 @@ def context_menu():
         popup=widget.get_toplevel()
         if isinstance(popup,Gtk.Window):
             css_class(popup,'context-popup')
-        glass=widget.get_screen().is_composited() and get('/translucent',True)
+        glass=profile()!='light' and widget.get_screen().is_composited() and get('/translucent',True)
         css_class(widget,'solid',not glass)
         if glass:
             appear(widget,105)
