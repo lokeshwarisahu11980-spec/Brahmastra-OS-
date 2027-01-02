@@ -317,6 +317,9 @@ class Settings(Gtk.Application):
             b=put(choices,click(item,lambda v=c:select_color(v),'swatch',n))
             tint(b,'background-color:'+c+';'+('box-shadow:0 0 0 2px '+c+';' if selected else ''))
         self.row('Accent color',choices,symbol='Paintbrush')
+        self.choose('Performance',performance.PROFILES,get('/performance','auto'),
+                    lambda value:setval('/performance',value),
+                    'Automatic selects '+dict((v,k) for k,v in performance.PROFILES)[performance.select('auto',*performance.hardware())]+'. Reopen apps to resize caches.')
         self.switch('Window shadows','xfwm4','/general/show_frame_shadow',True,symbol='Layers3')
         self.switch('Interface animations','xsettings','/Gtk/EnableAnimations',True,symbol='Zap')
         self.tool('Fonts & icons','Type','xfce4-appearance-settings')
