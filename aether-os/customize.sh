@@ -10,7 +10,7 @@ sed -e '/IconThemeName/s/"Adwaita"/"Papirus"/' -e '/name="ThemeName"/s/"Adwaita"
 cat >"$xf/xfwm4.xml" <<'XML'
 <channel name="xfwm4" version="1.0"><property name="general" type="empty">
 <property name="use_compositing" type="bool" value="true"/>
-<property name="vblank_mode" type="string" value="off"/>
+<property name="vblank_mode" type="string" value="auto"/>
 <property name="wrap_windows" type="bool" value="false"/>
 <property name="tile_on_move" type="bool" value="true"/>
 <property name="theme" type="string" value="Aether"/>
@@ -190,4 +190,6 @@ Exec=/usr/local/bin/aether-activity
 StartupWMClass=Aether-activity
 Categories=System;Monitor;
 DESK
+install -m755 "$src/config/aether-zram" etc/init.d/aether-zram
+ln -sfn /etc/init.d/aether-zram etc/runlevels/default/aether-zram
 bash "$src/configure-ui.sh" "$PWD"
