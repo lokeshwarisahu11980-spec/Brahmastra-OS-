@@ -27,13 +27,15 @@ def measure(label, callback, count):
     print(label,'n',count,'median ms',round(statistics.median(values),3),
           'p95 ms',round(sorted(values)[int(count*.95)],3),flush=True)
 
-desktop=Shell()
-assert desktop.register(None)
-desktop.do_activate()
-drain()
-assert len(desktop.bar.get_children()) >= 10
-# Compare processing one dispatched focus update, excluding timer and user input.
-measure('focus',getattr(desktop,'focus_changed',desktop.draw_dock),100)
+if len(sys.argv)==2:
+    desktop=Shell()
+    assert desktop.register(None)
+    desktop.do_activate()
+    drain()
+    assert len(desktop.bar.get_children()) >= 10
+    # Compare processing one dispatched focus update, excluding timer and user input.
+    measure('focus',getattr(desktop,'focus_changed',desktop.draw_dock),100)
+    os.execv(sys.executable,[sys.executable,*sys.argv,'activity'])
 activity=Activity()
 assert activity.register(None)
 activity.do_activate()
@@ -41,7 +43,7 @@ drain()
 assert len(activity.model)>0
 activity.switch('Performance')
 measure('graph refresh',activity.refresh,40)
-if hasattr(desktop,'focus_changed'):
+if hasattr(Shell,'focus_changed'):
     with patch('psutil.process_iter',side_effect=AssertionError):
         activity.refresh()
     activity.switch('Processes')
